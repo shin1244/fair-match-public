@@ -24,7 +24,7 @@ npm run dev
 | [사전 지목](http://localhost:5173/match?scenario=mutual) | 서로 지목해 발표와 함께 연락처가 열리는 경우 |
 | [화면 모음](http://localhost:5173/dev) | 화면별 예시와 다른 시나리오 |
 
-시나리오 링크를 열면 예시 상태로 다시 시작합니다. 모의 메일 인증에는 `doyun@example.com`과 코드 `123456`을 사용할 수 있습니다. 실제 메일은 발송하지 않습니다.
+시나리오 링크를 열면 예시 상태로 다시 시작합니다. 데모에서는 문자를 보내지 않습니다. 어느 번호를 적어도 코드 `123456`이 맞고, 가입한 사람으로 로그인할 때의 번호는 `010-0000-0000`입니다.
 
 입력한 값은 브라우저의 로컬 저장소에 남을 수 있습니다. 실제 사진, 인증 정보, 연락처는 입력하지 마세요. 저장한 데모 정보를 지우려면 해당 사이트의 브라우저 데이터를 삭제하세요.
 
@@ -38,6 +38,19 @@ npm run build
 ```
 
 `npm run build`는 타입 검사 후 정적 파일을 만듭니다. 개발용 모의 API와 화면 모음은 빌드에서 빠지므로 완성된 화면 흐름은 개발 서버에서 체험하세요. 배포용 빌드는 [API 명세](../api/README.md)를 구현한 서버가 필요합니다.
+
+## 휴대폰 인증
+
+가입과 로그인은 Firebase Authentication의 휴대폰 인증을 씁니다. Firebase를 부르는 코드는 [phoneAuth.ts](src/app/phoneAuth.ts) 한 파일에 있고, 화면은 확인을 마친 ID 토큰만 [API](../api/README.md#가입과-로그인)로 보냅니다.
+
+배포한 웹앱은 Firebase 설정값을 Firebase Hosting의 [예약된 주소](https://firebase.google.com/docs/hosting/reserved-urls) `/__/firebase/init.json`에서 읽습니다. 그래서 빌드할 때 넣을 환경 변수가 없습니다. 다른 곳에 배포한다면 `loadConfig`를 바꿔야 합니다. 문자를 보내려면 콘솔에서 다음을 설정하세요.
+
+1. 프로젝트를 Blaze 요금제로 바꿉니다. 문자는 [보낸 건수대로 과금](https://cloud.google.com/identity-platform/pricing)되므로 예산 알림도 함께 만드세요.
+2. Authentication의 로그인 방법에서 전화를 켭니다.
+3. SMS 지역 정책에서 한국만 허용합니다. [새 프로젝트는 어느 지역도 허용하지 않은 상태](https://firebase.google.com/docs/auth/web/phone-auth)로 시작합니다.
+4. 승인된 도메인에 배포 주소가 있는지 확인합니다. `localhost`에서는 휴대폰 인증을 쓸 수 없습니다.
+
+휴대폰 인증은 그 번호를 가진 사람인지만 확인합니다. 생년월일과 성별은 본인이 적은 값이고, 확인된 값이 아닙니다.
 
 ## 소스 코드 제공
 
