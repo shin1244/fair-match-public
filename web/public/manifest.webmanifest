@@ -1,0 +1,10 @@
+{
+  "name": "한 시즌, 한 사람.",
+  "short_name": "한 시즌",
+  "lang": "ko",
+  "start_url": "/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF"
+}

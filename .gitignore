@@ -1,0 +1,37 @@
+# Local configuration, credentials and private data
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.tfstate*
+.terraform/
+*.tfvars
+*credentials*.json
+*service-account*.json
+*service_account*.json
+*.dump
+*.sql
+*.sql.gz
+*.sqlite*
+*.log
+*.csv
+*.bak
+data/
+snapshots/
+uploads/
+backups/
+logs/
+*.local
+
+# Local tools and build output
+.DS_Store
+.idea/
+.vscode/
+*.test
+*.out
+node_modules/
+dist/
+coverage/

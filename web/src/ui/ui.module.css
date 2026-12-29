@@ -1,0 +1,973 @@
+/* 공용 부품 스타일. 값은 design/tokens.css 의 변수와 시안(design/screens)의 숫자를 그대로 옮겼습니다. */
+
+/* ─── 화면 틀 ───────────────────────────────────────────── */
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding-top: env(safe-area-inset-top);
+}
+
+.dark {
+  background: var(--color-dark-bg);
+  color: #ffffff;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap, 24px);
+  padding: var(--top, 36px) var(--x, 24px) var(--bottom, 0);
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 24px calc(24px + env(safe-area-inset-bottom));
+  background: inherit;
+}
+
+.footerPair {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+/* ─── 상단바와 진행 막대 ─────────────────────────────────── */
+.topBar {
+  height: var(--size-top-bar);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.topTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.iconButton {
+  width: var(--size-touch-min);
+  height: var(--size-touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+}
+
+.textAction {
+  min-width: var(--size-touch-min);
+  height: var(--size-touch-min);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spacer {
+  width: var(--size-touch-min);
+}
+
+.progress {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+
+.progress > span {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.progress > span.on {
+  background: var(--color-text);
+}
+
+.dark .progress > span {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.dark .progress > span.on {
+  background: #ffffff;
+}
+
+/* 홈·초대처럼 상단바 대신 영문 머리글이 있는 줄 */
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+/* ─── 글자 ──────────────────────────────────────────────── */
+.title {
+  margin: 0;
+  font-family: var(--font-family-serif);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-title);
+  letter-spacing: var(--font-letterSpacing-title);
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-letterSpacing-eyebrow);
+  color: var(--color-text-sub);
+}
+
+.lead {
+  font-size: var(--font-size-small);
+  line-height: 1.5;
+  color: var(--color-text-sub);
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.dark .lead {
+  color: var(--color-dark-text-sub);
+}
+
+.fine {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+
+.label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-sub);
+}
+
+/* ─── 버튼 ──────────────────────────────────────────────── */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--size-button);
+  flex-shrink: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 28px;
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.ink {
+  background: var(--color-text);
+  color: #ffffff;
+}
+
+.soft {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.white {
+  background: #ffffff;
+  color: var(--color-text);
+}
+
+.textButton {
+  height: var(--size-touch-min);
+  background: none;
+  color: var(--color-text-sub);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.dark .textButton {
+  color: var(--color-dark-text-sub);
+}
+
+.md {
+  height: 52px;
+  border-radius: 26px;
+}
+
+.small {
+  width: auto;
+  height: var(--size-touch-min);
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+
+/* ─── 고르기 ─────────────────────────────────────────────── */
+.choiceCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 24px 20px 24px 24px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 24px;
+  background: none;
+  text-align: left;
+}
+
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choiceTitle {
+  font-size: 19px;
+  font-weight: var(--font-weight-bold);
+}
+
+.choiceSub {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.chevron {
+  color: var(--color-icon-sub);
+  flex-shrink: 0;
+}
+
+.radioCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 18px;
+  cursor: pointer;
+}
+
+.radioCard:has(input:checked) {
+  border: 2px solid var(--color-text);
+}
+
+.radioCard:has(input:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.radioLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.radioDot {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 2px solid var(--color-control-border);
+}
+
+input:checked + .radioDot {
+  border: 6px solid var(--color-text);
+}
+
+.radioTitle {
+  flex: 1;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
+input:checked ~ .radioTitle {
+  font-weight: var(--font-weight-bold);
+}
+
+.radioNote {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-sub);
+}
+
+.radioExtra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 14px 32px;
+}
+
+.radioRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.hiddenInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+/* ─── 스위치 ─────────────────────────────────────────────── */
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--color-control-off);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch:checked {
+  background: var(--color-text);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 14px;
+  background: #ffffff;
+  transition: left 0.15s;
+}
+
+.switch:checked::after {
+  left: 22px;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--color-line);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.toggleRow.plain {
+  border-bottom: 0;
+}
+
+.toggleText {
+  display: flex;
+  flex-direction: column;
+}
+
+.toggleSub {
+  font-size: 14px;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-sub);
+}
+
+/* ─── 입력 ──────────────────────────────────────────────── */
+.underline {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 18px;
+  outline: none;
+}
+
+.underline:focus,
+.underline.filled {
+  border-bottom-color: var(--color-text);
+}
+
+.underline.large {
+  font-size: 22px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-surface);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.textarea.short {
+  min-height: 88px;
+  border-radius: 16px;
+}
+
+.inputRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.inputRow > .field {
+  flex: 1;
+}
+
+.fieldError {
+  padding-top: 6px;
+  font-size: var(--font-size-caption);
+  color: var(--color-accent-text);
+}
+
+/* ─── 목록 ──────────────────────────────────────────────── */
+.listRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: none;
+  font-size: 16px;
+  text-align: left;
+}
+
+.listRow.plain {
+  border-bottom: 0;
+}
+
+.listValue {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+/* ─── 칩과 배지 ──────────────────────────────────────────── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hashChip {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.hash {
+  color: var(--color-accent-text);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.badgeInk {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: var(--color-text);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.badgeTint {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* ─── 사진 ──────────────────────────────────────────────── */
+.photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--photo-bg, var(--color-photo-1));
+}
+
+.photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.polaroid {
+  position: relative;
+  flex-shrink: 0;
+  padding: 5px 5px 0;
+  background: #ffffff;
+  border-radius: var(--radius-photo);
+  box-shadow: var(--shadow-polaroid);
+}
+
+.polaroid.selected {
+  box-shadow: 0 0 0 2.5px var(--color-text), 0 6px 16px rgba(23, 22, 26, 0.16);
+}
+
+.polaroid > .photo {
+  border-radius: 2px;
+}
+
+.polaroidLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.polaroid.selected .polaroidLabel {
+  font-weight: var(--font-weight-heavy);
+}
+
+.polaroidBlank {
+  height: 8px;
+}
+
+.rankBadge {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--color-text);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkBadge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--color-text);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topTag {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.stack {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+
+.stack > * {
+  position: absolute;
+}
+
+.bareButton {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 122px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+  text-align: left;
+}
+
+.tile > .photo {
+  position: absolute;
+  inset: 0;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(23, 22, 26, 0) 30%, rgba(23, 22, 26, 0.55) 62%, rgba(23, 22, 26, 0.85) 100%);
+  pointer-events: none;
+}
+
+.tileCaption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.tileName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+}
+
+.tileCheck {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tileTag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.hero {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0 0 32px 32px;
+}
+
+.hero > .photo {
+  position: absolute;
+  inset: 0;
+}
+
+.photoTap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.heroTop {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heroBottom {
+  pointer-events: none;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+}
+
+.floatButton {
+  min-width: var(--size-touch-min);
+  height: var(--size-touch-min);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.floatLabel {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 28px;
+}
+
+/* ─── 바텀시트 ──────────────────────────────────────────── */
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 0 24px calc(24px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  overflow-y: auto;
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheet::backdrop {
+  background: var(--color-scrim);
+}
+
+.sheetHandle {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 6px;
+}
+
+.sheetHandle > span {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-control-off);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+}
+
+.sheetTitle {
+  font-size: 20px;
+  font-weight: var(--font-weight-heavy);
+}
+
+.sheetHead .iconButton {
+  margin-right: -8px;
+}
+
+/* ─── 하단 탭 ───────────────────────────────────────────── */
+.tabs {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-sub);
+}
+
+.tab[aria-current='page'] {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+/* ─── 일정 ──────────────────────────────────────────────── */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+}
+
+.tlItem {
+  display: flex;
+  gap: 16px;
+  min-height: 64px;
+}
+
+.tlRail {
+  width: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+}
+
+.tlDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  border: 2px solid #c9c6ce;
+  background: #ffffff;
+}
+
+.tlDot.done {
+  border: 0;
+  background: var(--color-text);
+}
+
+.tlDot.now {
+  border: 0;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-tint);
+}
+
+.tlLine {
+  flex: 1;
+  width: 2px;
+  margin: 4px 0;
+  background: var(--color-line);
+}
+
+.tlText {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 14px;
+}
+
+.tlTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--font-weight-bold);
+}
+
+.tlTitle.done {
+  color: var(--color-text-sub);
+}
+
+.tlSub {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+/* 알림 줄(토스트) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  z-index: 20;
+  width: calc(100% - 48px);
+  max-width: 432px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--color-text);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.5;
+  transform: translateX(-50%);
+  word-break: keep-all;
+}

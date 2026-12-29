@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Fair Match · 한 시즌, 한 사람.</title>
+  <desc id="desc">두 장의 프로필 사진을 분홍색 실이 하트 모양으로 연결합니다.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2=".5">
+      <stop stop-color="#fcf8f5"/><stop offset="1" stop-color="#fae7e8"/>
+    </linearGradient>
+    <filter id="shade" x="-50%" y="-50%" width="200%" height="210%">
+      <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#602f3f" flood-opacity=".15"/>
+    </filter>
+    <g id="card">
+      <rect width="160" height="200" rx="6" fill="#fff" filter="url(#shade)"/>
+      <rect x="9" y="9" width="142" height="159" rx="3" fill="currentColor"/>
+      <g fill="#312332" opacity=".15">
+        <circle cx="80" cy="71" r="32"/>
+        <path d="M21 168a59 59 0 0 1 118 0Z"/>
+      </g>
+    </g>
+    <path id="star" d="M0 -13Q1 0 12 0Q1 1 0 13Q-1 1 -12 0Q-1 -1 0 -13Z" fill="#ce3b60"/>
+  </defs>
+  <rect width="1200" height="300" rx="22" fill="url(#paper)"/>
+  <path d="M602 301C668 145 722 304 825 164S1124 -36 1215 53" stroke="#fff" stroke-width="2" fill="none"/>
+  <g fill="#241f26">
+    <text x="66" y="71" font-family="Arial, sans-serif" font-weight="700" font-size="16" letter-spacing="4" fill="#ab2548">SEASONAL MATCHING</text>
+    <text x="60" y="180" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="111" letter-spacing="-5">Fair Match<tspan fill="#cf365c">.</tspan></text>
+    <text x="68" y="243" font-family="'Noto Serif CJK KR', 'AppleMyungjo', serif" font-size="31" font-weight="600" letter-spacing="-1">한 시즌, 한 사람.</text>
+  </g>
+  <use href="#card" transform="translate(699 54) rotate(-10 80 100)" color="#dddae7"/>
+  <use href="#card" transform="translate(931 43) rotate(10 80 100)" color="#e8d5c8"/>
+  <g fill="none" stroke="#cd355c" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+    <path d="M774 228C819 281 1018 119 949 97C924 89 901 116 897 128C890 100 855 85 841 105C813 143 945 246 1016 219"/>
+    <circle cx="774" cy="228" r="5" fill="#cd355c"/>
+    <circle cx="1016" cy="219" r="5" fill="#cd355c"/>
+  </g>
+  <use href="#star" x="651" y="110"/>
+  <use href="#star" x="1132" y="153"/>
+  <use href="#star" transform="translate(1114 179) scale(.5)"/>
+  <use href="#star" transform="translate(889 56) scale(.65)"/>
+</svg>

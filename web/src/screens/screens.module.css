@@ -1,0 +1,665 @@
+/* 화면 하나에만 쓰는 모양. 공용 부품은 ui/ui.module.css */
+
+/* 시작 화면과 내 정보 */
+.programLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.programLinks :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* S03 나이대: 손잡이 두 개짜리 슬라이더(브라우저 range 두 개를 겹침) */
+.range {
+  position: relative;
+  height: 44px;
+}
+
+.rangeTrack,
+.rangeFill {
+  position: absolute;
+  top: 20px;
+  height: 4px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.rangeTrack {
+  left: 0;
+  right: 0;
+  background: var(--color-line);
+}
+
+.rangeFill {
+  background: var(--color-text);
+}
+
+.range input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none;
+}
+
+.range input::-webkit-slider-runnable-track {
+  height: 44px;
+  background: none;
+}
+
+.range input::-moz-range-track {
+  height: 44px;
+  background: none;
+}
+
+.range input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: 7px;
+  border: 0;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(23, 22, 26, 0.25), 0 0 0 1px rgba(23, 22, 26, 0.06);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.range input::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(23, 22, 26, 0.25), 0 0 0 1px rgba(23, 22, 26, 0.06);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.rangeEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.bigNumber {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-display);
+  line-height: 1.2;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-letterSpacing-title);
+}
+
+/* S03b 지내는 곳 줄 */
+.placeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: none;
+  text-align: left;
+}
+
+.placeText {
+  display: flex;
+  flex-direction: column;
+}
+
+.placeSmall {
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.placeName {
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+}
+
+.placeAction {
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* S04 사진 격자 */
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 140px;
+  gap: 8px;
+}
+
+.photoCell {
+  position: relative;
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.photoCell[data-dragging] {
+  z-index: 2;
+  box-shadow: 0 12px 28px rgba(23, 22, 26, 0.22);
+  cursor: grabbing;
+}
+
+.photoHandle {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.photoHandle > div {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.removePhoto {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* 손가락으로 누르기 쉽게 보이는 것보다 넓게 */
+.removePhoto::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.coverTag {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+}
+
+.addCell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--color-control-border);
+  border-radius: var(--radius-tile);
+  background: #ffffff;
+  color: var(--color-text-sub);
+  cursor: pointer;
+}
+
+.addCell:has(input:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* S04b 키와 체형 */
+.appearanceFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+
+.appearanceFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--color-text-sub);
+  font-size: var(--font-size-caption);
+}
+
+.appearanceFields input,
+.appearanceFields select {
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.appearanceFields :is(input, select):is(:focus, :valid) {
+  border-bottom-color: var(--color-text);
+}
+
+.appearanceFields select:invalid {
+  color: var(--color-text-sub);
+}
+
+.appearanceFields [role='alert'] {
+  color: var(--color-accent-text);
+  word-break: keep-all;
+}
+
+/* 연락처 종류 고르기 */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment {
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 20px;
+  background: #ffffff;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.segment[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: #ffffff;
+}
+
+/* 지낼 곳 고르기(시트) */
+.regionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.regionItem {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.regionItem[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: #ffffff;
+}
+
+/* S05 제외 목록 줄 */
+.maskedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.removeButton {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+/* S05b 만나고 싶었던 사람(어두운 화면) */
+.crushRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.crushConsent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.crushConsent input {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-text);
+}
+
+.crushSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.crushFilled,
+.crushEmpty {
+  width: 84px;
+  height: 84px;
+  border-radius: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.crushFilled {
+  border: 0;
+  background: var(--color-dark-accent);
+  color: var(--color-text);
+}
+
+.crushEmpty {
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  background: none;
+  color: #ffffff;
+}
+
+.crushHint {
+  font-size: 13px;
+  color: var(--color-dark-text-sub);
+}
+
+/* S06 홈 카드 */
+.homeCard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-card-lg);
+  background: var(--color-accent-tint);
+}
+
+.homeCard.quiet {
+  background: var(--color-surface);
+}
+
+.homeCard .lead {
+  color: var(--color-text-sub-on-tint);
+}
+
+/* S07 초대장 */
+.ticket {
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--color-accent-tint);
+}
+
+.ticketTop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 24px 20px;
+}
+
+.ticketName {
+  font-family: var(--font-family-serif);
+  font-size: 24px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-letterSpacing-title);
+}
+
+.ticketNote {
+  font-size: 14px;
+  color: var(--color-text-sub-on-tint);
+}
+
+.ticketBottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px 20px;
+  border-top: 2px dashed rgba(163, 38, 74, 0.28);
+  font-weight: var(--font-weight-bold);
+}
+
+.ticketBottom::before,
+.ticketBottom::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+
+.ticketBottom::before {
+  left: -10px;
+}
+
+.ticketBottom::after {
+  right: -10px;
+}
+
+.copyButton {
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+}
+
+/* S08 후보 격자, S08c·S10 폴라로이드 격자 */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.slot {
+  height: 116px;
+  border: 1.5px dashed var(--color-control-border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family-serif);
+  font-size: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-sub);
+}
+
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 12px;
+}
+
+/* S09 후보 프로필 */
+.heroName {
+  font-family: var(--font-family-serif);
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-letterSpacing-title);
+}
+
+.heroMeta {
+  font-size: 15px;
+}
+
+.intro {
+  font-size: 17px;
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+/* S12 연락처 */
+.contactValue {
+  font-size: 24px;
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: -0.01em;
+  text-align: center;
+  word-break: break-all;
+}
+
+/* S15 내 정보 머리 */
+.meHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.meHead > div:first-child {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+}
+
+.meName {
+  font-size: 22px;
+  font-weight: var(--font-weight-heavy);
+}
+
+.underlineLinks {
+  display: flex;
+  gap: 20px;
+}
+
+.underlineLinks button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--color-text-sub);
+  text-decoration: underline;
+}
+
+/* S16 피드백 선택지 */
+.answer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-surface);
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.answer[aria-pressed='true'] {
+  background: var(--color-text);
+  color: #ffffff;
+}
+
+.counter {
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 규칙 시트 */
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rules li {
+  display: flex;
+  gap: 14px;
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.ruleNo {
+  flex-shrink: 0;
+  width: 20px;
+  font-size: 12px;
+  font-weight: var(--font-weight-heavy);
+  line-height: 22px;
+  color: var(--color-accent-text);
+}
+
+/* 목록 시트 줄(초대한 사람, 신고 내역) */
+.listItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.listTitle {
+  display: block;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.listSub {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}

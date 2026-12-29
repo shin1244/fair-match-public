@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { CrushScreen } from './onboarding'
+
+// jsdom은 dialog의 열기·닫기 메서드를 제공하지 않는다.
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close ??= function () {
+  this.open = false
+}
+
+afterEach(cleanup)
+
+it('사전 지목은 번호마다 우선 매칭과 연락처 공개에 동의해야 저장된다', () => {
+  const save = vi.fn()
+  function Form() {
+    const [editing, setEditing] = useState<number | null>(null)
+    const [phone, setPhone] = useState('')
+    return (
+      <CrushScreen
+        slots={[null, null, null]}
+        editing={editing}
+        phone={phone}
+        onOpen={setEditing}
+        onPhone={setPhone}
+        onSave={save}
+        onCancel={() => setEditing(null)}
+        onComplete={vi.fn()}
+        onRemove={vi.fn()}
+        onSkip={vi.fn()}
+        onBack={vi.fn()}
+      />
+    )
+  }
+  render(<Form />)
+  fireEvent.click(screen.getByRole('button', { name: '1순위 전화번호로 추가' }))
+  const input = screen.getByLabelText('전화번호')
+  const agree = screen.getByRole('checkbox', { name: /추가 수락 없이/ })
+  const submit = screen.getByRole('button', { name: '1순위로 적기' })
+  fireEvent.change(input, { target: { value: '010-0000-0001' } })
+  fireEvent.click(submit)
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.click(agree)
+  fireEvent.change(input, { target: { value: '010-0000-0002' } })
+  fireEvent.click(submit)
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.click(agree)
+  fireEvent.click(submit)
+  expect(save).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+  fireEvent.click(screen.getByRole('button', { name: '2순위 전화번호로 추가' }))
+  expect(screen.getByRole('checkbox', { checked: false })).toBeTruthy()
+})
+
+it('저장한 번호가 남아 있으면 건너뛰기로 오해할 수 있는 선택지를 숨긴다', () => {
+  render(
+    <CrushScreen
+      slots={['010-****-0001', null, null]}
+      editing={null}
+      phone=""
+      onOpen={vi.fn()}
+      onPhone={vi.fn()}
+      onSave={vi.fn()}
+      onCancel={vi.fn()}
+      onComplete={vi.fn()}
+      onRemove={vi.fn()}
+      onSkip={vi.fn()}
+      onBack={vi.fn()}
+    />,
+  )
+  expect(screen.queryByText(/건너뛸게요/)).toBeNull()
+  expect(screen.getByRole('button', { name: /1순위.*지우기/ })).toBeTruthy()
+})
