@@ -665,9 +665,12 @@ export interface paths {
          * 순위 제출 (S10 '순위 제출')
          * @description 관심 마감 뒤부터 순위 마감 전까지 낼 수 있고, 마감 전에는 몇 번이든 다시 낼 수 있습니다(통째로 바꿈).
          *     앞이 1위입니다. 목록에 없는 후보와는 매칭되지 않습니다. 빈 목록도 낼 수 있습니다(아무와도 매칭하지 않음).
+         *     넣는 사람마다 그 사람의 가장 괜찮은 사진 한 장을 꼭 고릅니다. 고른 사진은 매칭에 쓰지 않고, 시즌의 매칭이 모두 끝난 뒤
+         *     가장 많이 고른 사진만 그 사람에게 알려 줍니다(`GET /seasons/{season_id}/photo-result`).
          *
          *     - 내 후보가 아닌 사람: `422 not_candidate`
-         *     - 같은 사람 두 번: `400 invalid_request`
+         *     - 같은 사람 두 번, 사진을 고르지 않은 사람: `400 invalid_request`
+         *     - 그 사람의 사진이 아니거나 그사이 지워진 사진: `422 photo_unavailable`
          */
         put: operations["putRanking"];
         post?: never;
@@ -693,6 +696,29 @@ export interface paths {
          *     그래서 누가 거절했는지는 서로 알 수 없습니다.
          */
         get: operations["getMyMatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/seasons/{season_id}/photo-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: components["parameters"]["SeasonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 가장 많이 고른 내 사진 (S17)
+         * @description 나를 순위에 넣은 사람들이 가장 많이 고른 내 사진입니다. 재매칭의 수락 마감이 지난 뒤부터 시즌 정리(`purge_at`) 전까지 볼 수 있습니다.
+         *     누가, 몇 명이 골랐는지는 알려 주지 않습니다. 표 수를 알면 나를 순위에 넣은 사람 수를 짐작할 수 있기 때문입니다.
+         */
+        get: operations["getPhotoResult"];
         put?: never;
         post?: never;
         delete?: never;
@@ -832,11 +858,12 @@ export interface components {
          *     | not_candidate | 422 | 내 후보가 아님 |
          *     | onboarding_incomplete | 422 | 참가 신청 단계가 남음 |
          *     | photo_invalid | 422 | 읽을 수 없는 이미지 |
+         *     | photo_unavailable | 422 | 순위에 넣으면서 고른 사진이 지워졌거나 그 후보의 사진이 아님 |
          *     | file_too_large | 413 | 파일이 큼 |
          *     | rate_limited | 429 | 요청이 잦음 |
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "phone_unverified" | "invite_invalid" | "no_account" | "age_out_of_range" | "account_banned" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "file_too_large" | "rate_limited";
+        ErrorCode: "invalid_request" | "unauthenticated" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "phone_unverified" | "invite_invalid" | "no_account" | "age_out_of_range" | "account_banned" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "photo_unavailable" | "file_too_large" | "rate_limited";
         /**
          * @description 가입할 때 본인이 고른 성별. 매칭 코어의 Male(1), Female(2) 에 대응합니다.
          * @enum {string}
@@ -1239,7 +1266,7 @@ export interface components {
         };
         Ranking: {
             /** @description 1위부터. 여기 없는 후보와는 매칭되지 않습니다. */
-            candidate_ids: string[];
+            items: components["schemas"]["RankedCandidate"][];
             /**
              * Format: date-time
              * @description 한 번도 내지 않았으면 null
@@ -1251,8 +1278,36 @@ export interface components {
              */
             editable_until: string;
         };
+        RankedCandidate: {
+            /** Format: uuid */
+            candidate_id: string;
+            /**
+             * Format: uuid
+             * @description 내가 고른 사진. 고른 뒤에 상대가 지웠으면 null 이고, 순위는 그대로입니다.
+             */
+            photo_id: string | null;
+        };
         RankingInput: {
-            candidate_ids: string[];
+            /** @description 1위부터. 같은 사람을 두 번 넣을 수 없습니다. */
+            items: components["schemas"]["RankingInputItem"][];
+        };
+        RankingInputItem: {
+            /** Format: uuid */
+            candidate_id: string;
+            /**
+             * Format: uuid
+             * @description 그 사람의 사진 중 가장 괜찮은 한 장(`CandidateDetail.photos` 의 id)
+             */
+            photo_id: string;
+        };
+        PhotoResult: {
+            /**
+             * Format: date-time
+             * @description 볼 수 있게 되는 시각. 재매칭의 수락 마감과 같습니다.
+             */
+            available_at: string;
+            /** @description 가장 많이 고른 내 사진. 똑같이 많으면 모두 담습니다. 가장 많은 표가 두 표보다 적거나 `available_at` 전이면 비어 있습니다. */
+            photos: components["schemas"]["PhotoRef"][];
         };
         /**
          * @description - waiting: 발표 전(또는 재매칭 발표 전)
@@ -2544,6 +2599,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyMatch"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPhotoResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: components["parameters"]["SeasonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 사진 결과 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
             };
             401: components["responses"]["Unauthorized"];

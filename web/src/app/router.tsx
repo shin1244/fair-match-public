@@ -4,7 +4,7 @@ import { MessageScreen } from '../screens/message'
 import { candidateLoader, CandidateRoute, candidatesLoader, CandidatesRoute, interestLoader, InterestRoute, rankingLoader, RankingRoute } from './routes/candidates'
 import { AreaRoute, inviteLoader, InviteRoute, PhoneRoute, signUpInfoLoader, SignUpInfoRoute, StartRoute } from './routes/join'
 import { homeLoader, HomeRoute, meLoader, MeRoute } from './routes/main'
-import { feedbackLoader, FeedbackRoute, matchLoader, MatchRoute } from './routes/match'
+import { feedbackLoader, FeedbackRoute, matchLoader, MatchRoute, photoResultLoader, PhotoResultRoute } from './routes/match'
 import {
   ageLoader,
   AgeRoute,
@@ -81,6 +81,7 @@ export const routes: RouteObject[] = [
           { path: 'ranking', loader: rankingLoader, element: <RankingRoute /> }, // S10
           { path: 'match', loader: matchLoader, element: <MatchRoute /> }, // S11, S12, S12b, S13
           { path: 'match/feedback', loader: feedbackLoader, element: <FeedbackRoute /> }, // S16
+          { path: 'photo-result', loader: photoResultLoader, element: <PhotoResultRoute /> }, // S17
         ]),
       },
       { path: '*', element: <NotFound /> },

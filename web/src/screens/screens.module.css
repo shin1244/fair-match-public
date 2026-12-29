@@ -415,6 +415,15 @@
   gap: 8px;
 }
 
+/* S10 사진 고르기. 세 장이면 한 줄, 여섯 장이면 두 줄 */
+.pickGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 12px;
+  padding-top: 8px;
+}
+
 .slot {
   height: 116px;
   border: 1.5px dashed var(--color-control-border);

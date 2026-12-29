@@ -7,7 +7,7 @@ import { DEMO_CODE } from '../app/demo'
 import { paths } from '../app/paths'
 import { appearanceLabel } from '../logic/appearance'
 import type { HomeState } from '../logic/home'
-import { initBoard, place, poolOf, unplace, type RankBoard } from '../logic/ranking'
+import { initBoard, pickPhoto, place, poolOf, unplace, type RankBoard } from '../logic/ranking'
 import { AGE_MAX, AGE_MIN, agesToBirthYears, maskPhone, normalizePhone } from '../logic/validate'
 import {
   makeCandidateDetail,
@@ -15,9 +15,9 @@ import {
   silhouette,
   SURVEY_EXAMPLES,
 } from '../mocks/fixtures'
-import { CandidateScreen, CandidatesScreen, InterestScreen, RankScreen, RulesSheet, type RankPerson } from '../screens/candidates'
+import { CandidateScreen, CandidatesScreen, InterestScreen, PhotoPickSheet, RankScreen, RulesSheet, type RankPerson } from '../screens/candidates'
 import { HomeScreen, MeScreen, ScheduleSheet, type HomeDates } from '../screens/home'
-import { ContactRevealScreen, FeedbackScreen, RematchScreen, ReportSheet, ResultScreen } from '../screens/match'
+import { ContactRevealScreen, FeedbackScreen, PhotoResultScreen, RematchScreen, ReportSheet, ResultScreen } from '../screens/match'
 import {
   AgeScreen,
   AreaScreen,
@@ -403,34 +403,65 @@ function S09() {
 function S10() {
   const go = useGo()
   const { attempt, banner } = useAttempt()
-  const list = makeCandidates({ revealed: true })
-  const fallback: RankBoard = { order: list.map((c) => c.user_id), placed: [2, 0, 5, 7, 3].map((i) => list[i]!.user_id) }
-  const [board, setBoard] = useState<RankBoard>(() => fallback)
+  const list = makeCandidates({ revealed: true }).map((c, i) => ({ ...makeCandidateDetail(i), ...c }))
+  const [board, setBoard] = useState<RankBoard>(() =>
+    initBoard(list, [2, 0, 5, 7, 3].map((i) => ({ candidate_id: list[i]!.user_id, photo_id: list[i]!.photos[i % 3]!.id }))),
+  )
+  const [picking, setPicking] = useState<string | null>(null)
+  const find = (id: string) => list.find((c) => c.user_id === id)!
   const person = (id: string): RankPerson => {
-    const c = list.find((x) => x.user_id === id)!
-    return { userId: id, name: c.display_name, photo: c.cover_photo, tone: c.display_order - 1, interestToMe: c.interest_to_me === true }
+    const c = find(id)
+    const photo = c.photos.find((p) => p.id === board.picks[id]) ?? c.cover_photo
+    return { userId: id, name: c.display_name, photo, tone: c.display_order - 1, interestToMe: c.interest_to_me === true }
   }
-  const pool = attempt(() => poolOf(board), board.order.filter((id) => !board.placed.includes(id)))
+  const target = picking ? find(picking) : undefined
   return (
     <>
       {banner}
       <RankScreen
         placed={board.placed.map(person)}
-        pool={pool.map(person)}
+        pool={poolOf(board).map(person)}
         slots={list.length}
         deadlineNote="순위 마감 D-2 · 그 전엔 언제든 바꿀 수 있어요"
         submitLabel="순위 제출"
-        onPlace={(id) => setBoard((b) => attempt(() => place(b, id), b))}
-        onUnplace={(id) => setBoard((b) => attempt(() => unplace(b, id), b))}
+        onPlace={(id) => (board.picks[id] ? setBoard((b) => attempt(() => place(b, id), b)) : setPicking(id))}
+        onEdit={setPicking}
         onSubmit={() => go('S06')}
         onBack={() => go('S08d')}
         onRules={() => go('S08b')}
       />
+      {target && (
+        <PhotoPickSheet
+          open
+          name={target.display_name}
+          photos={target.photos}
+          tone={target.display_order - 1}
+          selectedId={board.picks[target.user_id] ?? null}
+          onPick={(photoId) => {
+            setBoard((b) => attempt(() => pickPhoto(b, target.user_id, photoId), b))
+            setPicking(null)
+          }}
+          onRemove={
+            board.placed.includes(target.user_id)
+              ? () => {
+                  setBoard((b) => attempt(() => unplace(b, target.user_id), b))
+                  setPicking(null)
+                }
+              : undefined
+          }
+          onClose={() => setPicking(null)}
+        />
+      )}
       <button type="button" className={g.reset} onClick={() => setBoard((b) => attempt(() => initBoard(list, []), b))}>
         initBoard(후보, [])
       </button>
     </>
   )
+}
+
+function S17({ photos }: { photos: number }) {
+  const go = useGo()
+  return <PhotoResultScreen photos={Array.from({ length: photos }, (_, i) => silhouette(10 + i))} until="2월 3일 (수)" onHome={() => go('S06')} onBack={() => go('S06')} />
 }
 
 function S11() {
@@ -615,6 +646,9 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
       { id: 'S13-unmatched', name: '미매칭', path: paths.match, added: true, render: () => <S13 unmatched /> },
       { id: 'S14', name: '신고 (시트)', path: `${paths.candidate(':id')}?sheet=report`, render: () => <S14 /> },
       { id: 'S16', name: '피드백 설문', path: paths.feedback, render: () => <S16 /> },
+      { id: 'S17', name: '가장 많이 고른 내 사진', path: paths.photoResult, added: true, render: () => <S17 photos={1} /> },
+      { id: 'S17-tie', name: '가장 많이 고른 내 사진 (두 장이 같음)', path: paths.photoResult, added: true, render: () => <S17 photos={2} /> },
+      { id: 'S17-none', name: '가장 많이 고른 내 사진 (표가 모이지 않음)', path: paths.photoResult, added: true, render: () => <S17 photos={0} /> },
     ],
   },
 ]

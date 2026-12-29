@@ -225,7 +225,7 @@ describe('목 서버가 명세대로 답한다', () => {
     await call('get', '/seasons/{season_id}/interest', { season_id: S })
     await call('put', '/seasons/{season_id}/interest', { season_id: S }, { to_user_id: id })
     await call('delete', '/seasons/{season_id}/interest', { season_id: S })
-    expect((await call('put', '/seasons/{season_id}/ranking', { season_id: S }, { candidate_ids: [] })).body.error.code).toBe('phase_closed')
+    expect((await call('put', '/seasons/{season_id}/ranking', { season_id: S }, { items: [] })).body.error.code).toBe('phase_closed')
     expect((await call('patch', '/seasons/{season_id}/entry', { season_id: S }, { exclude_same_org: false })).body.error.code).toBe('phase_closed')
   })
 
@@ -240,11 +240,36 @@ describe('목 서버가 명세대로 답한다', () => {
     start('ranking')
     const list = await call('get', '/seasons/{season_id}/candidates', { season_id: S })
     expect(list.body.candidates.filter((c: { interest_to_me: boolean }) => c.interest_to_me).length).toBe(1)
-    const ids = list.body.candidates.map((c: { user_id: string }) => c.user_id).slice(0, 5)
+    const ids = list.body.candidates.map((c: { user_id: string }) => c.user_id).slice(0, 5) as string[]
+    const items: { candidate_id: string; photo_id: string }[] = []
+    for (const id of ids) {
+      const detail = await call('get', '/seasons/{season_id}/candidates/{user_id}', { season_id: S, user_id: id })
+      items.push({ candidate_id: id, photo_id: detail.body.photos[1].id })
+    }
     await call('get', '/seasons/{season_id}/ranking', { season_id: S })
-    const saved = await call('put', '/seasons/{season_id}/ranking', { season_id: S }, { candidate_ids: ids })
-    expect(saved.body.candidate_ids).toEqual(ids)
-    expect((await call('put', '/seasons/{season_id}/ranking', { season_id: S }, { candidate_ids: [ids[0], ids[0]] })).status).toBe(422)
+    const put = (body: object) => call('put', '/seasons/{season_id}/ranking', { season_id: S }, body)
+    expect((await put({ items })).body.items).toEqual(items)
+    expect((await call('get', '/seasons/{season_id}/ranking', { season_id: S })).body.items).toEqual(items)
+
+    const [first, second] = items as [(typeof items)[0], (typeof items)[0]]
+    expect((await put({ items: [first, first] })).status).toBe(400)
+    expect((await put({ items: [{ candidate_id: first.candidate_id }] })).status).toBe(400)
+    expect((await put({ items: [{ ...first, candidate_id: '00000000-0000-4000-8000-999999999999' }] })).body.error.code).toBe('not_candidate')
+    expect((await put({ items: [second, { ...first, photo_id: '00000000-0000-4000-8000-999999999999' }] })).body.error.code).toBe('photo_unavailable')
+    expect((await call('get', '/seasons/{season_id}/ranking', { season_id: S })).body.items).toEqual(items)
+  })
+
+  it('가장 많이 고른 내 사진은 재매칭의 수락 마감이 지난 뒤에만', async () => {
+    start('rematch')
+    const early = (await call('get', '/seasons/{season_id}/photo-result', { season_id: S })).body
+    expect(Date.parse(early.available_at)).toBeGreaterThan(Date.now())
+    expect(early.photos).toEqual([])
+
+    start('photos')
+    const result = (await call('get', '/seasons/{season_id}/photo-result', { season_id: S })).body
+    expect(Date.parse(result.available_at)).toBeLessThan(Date.now())
+    const mine = (await call('get', '/me/photos')).body.photos as { id: string }[]
+    expect(result.photos.map((p: { id: string }) => p.id)).toEqual([mine[1]!.id])
   })
 
   it('발표 뒤: 수락, 신고, 피드백, 재매칭 참여', async () => {
@@ -281,6 +306,6 @@ describe('목 서버가 명세대로 답한다', () => {
     const methods: Method[] = ['get', 'post', 'put', 'patch', 'delete']
     const all = Object.values(spec.paths).flatMap((ops) => methods.flatMap((m) => (ops[m] ? [ops[m]!.operationId] : [])))
     expect(all.filter((id) => !called.has(id))).toEqual([])
-    expect(all.length).toBe(48)
+    expect(all.length).toBe(49)
   })
 })

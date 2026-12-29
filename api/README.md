@@ -1,15 +1,16 @@
 # Fair Match API
 
-[OpenAPI 3.1 명세](openapi.yaml)에는 웹 데모에 쓰이는 48개 작업의 요청과 응답이 정의돼 있습니다. 기본 경로는 `/api/v1`입니다. 공개판에는 [Go 서비스 인터페이스](../server/api/service.go), [자료형](../server/api/types.go), [모의 API](../web/src/mocks/handlers.ts)가 포함됩니다. 실제 사용자 인증이나 회원 정보를 저장하는 서버는 제공하지 않습니다.
+[OpenAPI 3.1 명세](openapi.yaml)에는 웹 데모에 쓰이는 49개 작업의 요청과 응답이 정의돼 있습니다. 기본 경로는 `/api/v1`입니다. 공개판에는 [Go 서비스 인터페이스](../server/api/service.go), [자료형](../server/api/types.go), [모의 API](../web/src/mocks/handlers.ts)가 포함됩니다. 실제 사용자 인증이나 회원 정보를 저장하는 서버는 제공하지 않습니다.
 
 | 화면 | 주요 작업 |
 | --- | --- |
 | 가입·로그인 | `POST /auth/signup`, `POST /auth/login` |
 | 내 프로필 | `GET /me/profile`, `PUT /me/profile` |
 | 후보 목록 | `GET /seasons/{season_id}/candidates` |
-| 비공개 순위 | `PUT /seasons/{season_id}/ranking` |
+| 비공개 순위와 사진 고르기 | `PUT /seasons/{season_id}/ranking` |
 | 발표 | `GET /seasons/{season_id}/match` |
 | 수락·거절 | `POST /matches/{match_id}/response` |
+| 가장 많이 고른 내 사진 | `GET /seasons/{season_id}/photo-result` |
 
 후보 목록에는 본인이 입력한 키와 체형이 들어갑니다. 연락처는 공개 조건이 충족된 뒤에만 매칭 상대에게 제공하는 설계입니다. 모의 응답은 실제 접근 권한을 검증하지 않습니다.
 

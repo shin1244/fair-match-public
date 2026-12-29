@@ -81,6 +81,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   not_candidate: true,
   onboarding_incomplete: true,
   photo_invalid: true,
+  photo_unavailable: true,
   file_too_large: true,
   rate_limited: true,
 }

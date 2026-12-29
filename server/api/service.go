@@ -85,6 +85,7 @@ type Service interface {
 	RespondToMatch(ctx context.Context, c Caller, matchID int64, in MatchResponseInput) (*MyMatch, error)
 	GetFeedback(ctx context.Context, c Caller, matchID int64) (*Feedback, error)
 	PutFeedback(ctx context.Context, c Caller, matchID int64, in FeedbackInput) (*Feedback, error)
+	GetPhotoResult(ctx context.Context, c Caller, seasonID int) (*PhotoResult, error)
 
 	// ─── 신고 ───
 	CreateReport(ctx context.Context, c Caller, in ReportInput) (*Report, error)

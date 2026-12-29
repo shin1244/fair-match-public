@@ -1,13 +1,13 @@
 // 후보와 순위 화면 연결: S08/S08d 후보 여덟 명, S08c 관심 보내기, S09 후보 프로필, S10 순위 정하기.
 import { useCallback, useEffect, useState } from 'react'
-import { redirect, useBlocker, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router'
-import type { CandidateSummary } from '../../api/types'
+import { redirect, useBlocker, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import type { CandidateSummary, RankedCandidate } from '../../api/types'
 import { candidatesNote } from '../../logic/format'
-import { initBoard, isChanged, place, poolOf, toRankingInput, unplace } from '../../logic/ranking'
+import { dropGonePhotos, initBoard, isChanged, missingPick, pickPhoto, place, poolOf, rankedOf, toRankingInput, unplace } from '../../logic/ranking'
 import { ddayLabel, formatSeoul } from '../../logic/time'
-import { CandidateScreen, CandidatesScreen, InterestScreen, RankScreen, type RankPerson } from '../../screens/candidates'
+import { CandidateScreen, CandidatesScreen, InterestScreen, PhotoPickSheet, RankScreen, type RankPerson } from '../../screens/candidates'
 import { ConfirmSheet, Toast } from '../../ui'
-import { api, requireSeason, sid, unwrap } from '../api'
+import { api, isCode, requireSeason, sid, unwrap } from '../api'
 import { paths } from '../paths'
 import { useBack, useRun, useSeason, useSheet } from '../session'
 import { ReportFlow, SeasonRulesSheet } from './common'
@@ -153,20 +153,30 @@ function CandidateView({ list, detail }: Pick<Awaited<ReturnType<typeof candidat
 export async function rankingLoader() {
   const { season, list } = await loadCandidates()
   if (season.phase !== 'ranking') throw redirect(paths.candidates)
-  const ranking = await unwrap(api.GET('/seasons/{season_id}/ranking', { params: { path: sid(season) } }))
-  return { list, ranking }
+  const [ranking, ...people] = await Promise.all([
+    unwrap(api.GET('/seasons/{season_id}/ranking', { params: { path: sid(season) } })),
+    // 순위에 넣을 때 고를 사진. 목록에는 대표 사진만 있습니다.
+    ...list.candidates.map((c) => unwrap(api.GET('/seasons/{season_id}/candidates/{user_id}', { params: { path: { ...sid(season), user_id: c.user_id } } }))),
+  ])
+  return { people, ranking }
 }
 
 /**
  * '순위 제출'을 눌러야 저장합니다. 바꾸고 제출하지 않은 채 다른 화면으로 가면 한 번 묻습니다.
+ * 사람을 꽂을 때 가장 괜찮은 사진을 한 장 고릅니다. 뺐다가 다시 꽂을 때는 전에 고른 사진을 그대로 씁니다.
  */
 export function RankingRoute() {
-  const { list, ranking } = useLoaderData<typeof rankingLoader>()
+  const { people, ranking } = useLoaderData<typeof rankingLoader>()
   const season = useSeason()
   const back = useBack()
-  const { open } = useSheet()
-  const [board, setBoard] = useState(() => initBoard(list.candidates, ranking.candidate_ids))
-  const [saved, setSaved] = useState<readonly string[]>(() => initBoard(list.candidates, ranking.candidate_ids).placed)
+  const revalidator = useRevalidator()
+  const { sheet, open, close } = useSheet<'rules' | 'photo'>()
+  const [kept, setBoard] = useState(() => initBoard(people, ranking.items))
+  // 후보를 다시 불러왔을 때 그사이 지워진 사진을 고른 것은 비웁니다.
+  const board = dropGonePhotos(kept, people)
+  const [saved, setSaved] = useState<readonly RankedCandidate[]>(() => rankedOf(board))
+  /** 사진을 고르는 중인 사람 */
+  const [picking, setPicking] = useState<string | null>(null)
   const [submittedAt, setSubmittedAt] = useState(ranking.submitted_at)
   const [note, setNote] = useState<string | null>(null)
   const clearNote = useCallback(() => setNote(null), [])
@@ -181,20 +191,35 @@ export function RankingRoute() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [changed])
 
-  const byId = new Map(list.candidates.map((c) => [c.user_id, c]))
+  const byId = new Map(people.map((c) => [c.user_id, c]))
   const person = (id: string): RankPerson => {
     const c = byId.get(id)!
-    return { userId: id, name: c.display_name, photo: c.cover_photo, tone: c.display_order - 1, interestToMe: c.interest_to_me === true }
+    const photo = c.photos.find((p) => p.id === board.picks[id]) ?? c.cover_photo
+    return { userId: id, name: c.display_name, photo, tone: c.display_order - 1, interestToMe: c.interest_to_me === true }
   }
+
+  const askPhoto = (id: string) => {
+    setPicking(id)
+    open('photo')
+  }
+  const target = picking ? byId.get(picking) : undefined
 
   const submit = () => {
     if (busy) return
     if (submittedAt && !changed) return back(paths.home)
+    const missing = missingPick(board)
+    if (missing) return askPhoto(missing)
     void run(async () => {
-      const r = await unwrap(api.PUT('/seasons/{season_id}/ranking', { params: { path: sid(season) }, body: toRankingInput(board) }))
-      setSaved(r.candidate_ids)
-      setSubmittedAt(r.submitted_at)
-      setNote('순위를 냈어요. 마감 전에는 언제든 바꿀 수 있어요.')
+      try {
+        const r = await unwrap(api.PUT('/seasons/{season_id}/ranking', { params: { path: sid(season) }, body: toRankingInput(board) }))
+        setSaved(r.items)
+        setSubmittedAt(r.submitted_at)
+        setNote('순위를 냈어요. 마감 전에는 언제든 바꿀 수 있어요.')
+      } catch (e) {
+        // 그사이 상대가 사진을 지웠으면 후보를 다시 불러와, 비어 있는 사람부터 다시 고르게 합니다.
+        if (isCode(e, 'photo_unavailable')) await revalidator.revalidate()
+        throw e
+      }
     })
   }
 
@@ -203,16 +228,38 @@ export function RankingRoute() {
       <RankScreen
         placed={board.placed.map(person)}
         pool={poolOf(board).map(person)}
-        slots={list.candidates.length}
+        slots={people.length}
         deadlineNote={`순위 마감 ${ddayLabel(ranking.editable_until, new Date())} · 그 전엔 언제든 바꿀 수 있어요`}
         submitLabel={!submittedAt ? '순위 제출' : changed ? '바꾼 순위 제출' : '제출했어요'}
         busy={busy}
-        onPlace={(id) => setBoard((b) => place(b, id))}
-        onUnplace={(id) => setBoard((b) => unplace(b, id))}
+        onPlace={(id) => (board.picks[id] ? setBoard(place(board, id)) : askPhoto(id))}
+        onEdit={askPhoto}
         onSubmit={submit}
         onBack={() => back(paths.home)}
         onRules={() => open('rules')}
       />
+      {target && (
+        <PhotoPickSheet
+          open={sheet === 'photo'}
+          name={target.display_name}
+          photos={target.photos}
+          tone={target.display_order - 1}
+          selectedId={board.picks[target.user_id] ?? null}
+          onPick={(photoId) => {
+            setBoard(pickPhoto(board, target.user_id, photoId))
+            close()
+          }}
+          onRemove={
+            board.placed.includes(target.user_id)
+              ? () => {
+                  setBoard(unplace(board, target.user_id))
+                  close()
+                }
+              : undefined
+          }
+          onClose={close}
+        />
+      )}
       <ConfirmSheet
         open={blocker.state === 'blocked'}
         title="제출하지 않고 나갈까요?"

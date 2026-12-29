@@ -2,7 +2,7 @@
 // 상태는 db.ts 에 있고, 응답 모양은 contract.test.ts 가 명세와 대조합니다.
 // 문자는 보내지 않습니다. 데모의 코드와 토큰은 app/demo.ts 에 있습니다.
 import { http, HttpResponse, type HttpResponseResolver } from 'msw'
-import type { CandidateDetail, ErrorCode, Interest, Me, MyMatch, Photo, Ranking } from '../api/types'
+import type { CandidateDetail, ErrorCode, Interest, Me, MyMatch, Photo, PhotoResult, Ranking } from '../api/types'
 import type { components } from '../api/schema'
 import { phoneOfDemoToken } from '../app/demo'
 import { isBodyType, isHeightCm } from '../logic/appearance'
@@ -541,7 +541,7 @@ export const handlers = [
   http.get(
     `${API}/seasons/:season_id/ranking`,
     participant((s) =>
-      json({ candidate_ids: s.ranking.ids, submitted_at: s.ranking.submitted_at, editable_until: s.season.schedule.rank_ends_at } satisfies Ranking),
+      json({ ...s.ranking, editable_until: s.season.schedule.rank_ends_at } satisfies Ranking),
     ),
   ),
   http.put(
@@ -549,13 +549,16 @@ export const handlers = [
     participant(async (s, { request }) =>
       within(s, 'ranking', async () => {
         const b = await body<Schemas['RankingInput']>(request)
-        if (!b || !Array.isArray(b.candidate_ids)) return badRequest()
-        const ids = b.candidate_ids
-        if (new Set(ids).size !== ids.length || ids.some((id) => !s.candidates.some((c) => c.user_id === id))) {
-          return fail(422, 'not_candidate', '후보가 아닌 사람이 들어 있어요.')
+        // 서버 rules.CheckRanking 과 같은 순서
+        if (!b || !Array.isArray(b.items) || b.items.length > s.season.candidates_k) return badRequest()
+        if (new Set(b.items.map((r) => r.candidate_id)).size !== b.items.length || b.items.some((r) => !r.photo_id)) return badRequest()
+        const at = (id: string) => s.candidates.findIndex((c) => c.user_id === id)
+        if (b.items.some((r) => at(r.candidate_id) < 0)) return fail(422, 'not_candidate', '후보가 아닌 사람이 들어 있어요.')
+        if (b.items.some((r) => !makeCandidateDetail(at(r.candidate_id)).photos.some((p) => p.id === r.photo_id))) {
+          return fail(422, 'photo_unavailable', '고른 사진을 볼 수 없게 됐어요. 사진을 다시 골라 주세요.')
         }
-        s.ranking = { ids, submitted_at: now() }
-        return json({ candidate_ids: ids, submitted_at: s.ranking.submitted_at, editable_until: s.season.schedule.rank_ends_at } satisfies Ranking)
+        s.ranking = { items: b.items.map(({ candidate_id, photo_id }) => ({ candidate_id, photo_id })), submitted_at: now() }
+        return json({ ...s.ranking, editable_until: s.season.schedule.rank_ends_at } satisfies Ranking)
       }),
     ),
   ),
@@ -602,6 +605,17 @@ export const handlers = [
       if (!b?.answers?.length) return badRequest()
       for (const a of b.answers) s.feedback = [...s.feedback.filter((x) => x.question_key !== a.question_key), a]
       return json(feedbackView(s, m.partner.display_name))
+    }),
+  ),
+
+  http.get(
+    `${API}/seasons/:season_id/photo-result`,
+    participant((s) => {
+      // 재매칭의 수락 마감. 수락 기간은 첫 매칭과 같습니다.
+      const { announce_at, accept_ends_at, rematch_at } = s.season.schedule
+      const at = Date.parse(rematch_at) + Date.parse(accept_ends_at) - Date.parse(announce_at)
+      const photos = Date.now() < at ? [] : s.photos.filter((p) => s.topPhotos.includes(p.id)).map(({ position: _, ...photo }) => photo)
+      return json({ available_at: new Date(at).toISOString(), photos } satisfies PhotoResult)
     }),
   ),
 

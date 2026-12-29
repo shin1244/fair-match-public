@@ -344,13 +344,29 @@ type InterestInput struct {
 }
 
 type Ranking struct {
-	CandidateIDs  []string   `json:"candidate_ids"`
-	SubmittedAt   *time.Time `json:"submitted_at"`
-	EditableUntil time.Time  `json:"editable_until"`
+	Items         []RankedCandidate `json:"items"`
+	SubmittedAt   *time.Time        `json:"submitted_at"`
+	EditableUntil time.Time         `json:"editable_until"`
+}
+
+type RankedCandidate struct {
+	CandidateID string  `json:"candidate_id"`
+	PhotoID     *string `json:"photo_id"` // 고른 뒤에 상대가 지운 사진이면 null
 }
 
 type RankingInput struct {
-	CandidateIDs []string `json:"candidate_ids"`
+	Items []RankingInputItem `json:"items"`
+}
+
+type RankingInputItem struct {
+	CandidateID string `json:"candidate_id"`
+	PhotoID     string `json:"photo_id"`
+}
+
+// PhotoResult 는 나를 순위에 넣은 사람들이 가장 많이 고른 내 사진이다. 표 수는 담지 않는다.
+type PhotoResult struct {
+	AvailableAt time.Time  `json:"available_at"`
+	Photos      []PhotoRef `json:"photos"`
 }
 
 // ─── 매칭 ─────────────────────────────────────────────────────────────────

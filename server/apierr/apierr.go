@@ -38,6 +38,7 @@ const (
 	NotCandidate             Code = "not_candidate"
 	OnboardingIncomplete     Code = "onboarding_incomplete"
 	PhotoInvalid             Code = "photo_invalid"
+	PhotoUnavailable         Code = "photo_unavailable"
 	FileTooLarge             Code = "file_too_large"
 	RateLimited              Code = "rate_limited"
 )
@@ -80,6 +81,7 @@ var table = map[Code]info{
 	NotCandidate:             {http.StatusUnprocessableEntity, "내 후보가 아니에요."},
 	OnboardingIncomplete:     {http.StatusUnprocessableEntity, "참가 신청 단계가 남았어요."},
 	PhotoInvalid:             {http.StatusUnprocessableEntity, "읽을 수 없는 사진이에요."},
+	PhotoUnavailable:         {http.StatusUnprocessableEntity, "고른 사진을 볼 수 없게 됐어요. 사진을 다시 골라 주세요."},
 	FileTooLarge:             {http.StatusRequestEntityTooLarge, "파일이 너무 커요. 10MB 이하로 올려 주세요."},
 	RateLimited:              {http.StatusTooManyRequests, "잠시 뒤에 다시 해 주세요."},
 

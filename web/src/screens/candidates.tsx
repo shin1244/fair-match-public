@@ -92,6 +92,8 @@ export function rulesText(interestEnds: string): string[] {
     '나에게 보이는 후보도 같은 기간에 내 프로필을 봐요.',
     '후보가 보이는 순서는 사람마다 무작위예요.',
     '내가 낸 순위는 상대에게 보이지 않아요.',
+    '순위에 넣을 때 그분의 가장 괜찮은 사진도 한 장 골라요. 매칭에는 쓰지 않아요.',
+    '시즌의 매칭이 모두 끝나면 가장 많이 고른 사진만 본인에게 알려요. 누가, 몇 명이 골랐는지는 알리지 않아요.',
     '서로 순위에 넣은 사람끼리만 매칭해요. 서로 1순위라면 반드시 짝이 돼요.',
     '서로 지금 짝보다 더 원하는 두 사람이 따로 남지 않는 조합 중, 전체 순위 합이 가장 작은 조합을 골라요.',
     '합이 같으면 각 쌍의 두 순위 중 큰 숫자를 더해 합이 작은 조합을 골라요. 그래도 같으면 추첨해요.',
@@ -248,13 +250,14 @@ export function CandidateScreen(p: {
 export interface RankPerson {
   userId: string
   name: string
+  /** 고른 사진. 아직 고르지 않았으면 대표 사진 */
   photo: Pick<PhotoRef, 'url'> | null
   tone: number
   interestToMe: boolean
 }
 
 /**
- * 누른 순서대로 1위부터 자리에 꽂습니다. 자리 수는 후보 수와 같습니다(1~3위로 줄이지 않음, 가설).
+ * 누른 순서대로 1위부터 자리에 꽂습니다. 꽂을 때 그 사람의 가장 괜찮은 사진을 한 장 고릅니다(PhotoPickSheet). 자리 수는 후보 수와 같습니다(1~3위로 줄이지 않음, 가설).
  * placed, pool 은 logic/ranking.ts 의 RankBoard 에서 꺼낸 순서 그대로 받습니다.
  */
 export function RankScreen(p: {
@@ -266,7 +269,8 @@ export function RankScreen(p: {
   submitLabel: string
   busy?: boolean
   onPlace: (userId: string) => void
-  onUnplace: (userId: string) => void
+  /** 꽂은 카드를 누름. 사진을 바꾸거나 순위에서 뺍니다. */
+  onEdit: (userId: string) => void
   onSubmit: () => void
   onBack: () => void
   onRules: () => void
@@ -293,8 +297,8 @@ export function RankScreen(p: {
                 type="button"
                 className={bareButton}
                 style={{ width: '100%', height: 116 }}
-                aria-label={`${i + 1}위 ${r.name}, 눌러서 빼기`}
-                onClick={() => p.onUnplace(r.userId)}
+                aria-label={`${i + 1}위 ${r.name}, 눌러서 사진을 바꾸거나 빼기`}
+                onClick={() => p.onEdit(r.userId)}
               >
                 <Polaroid width={76} photoHeight={85} label={r.name} photo={r.photo} tone={r.tone} rank={i + 1} style={{ marginTop: 4 }} />
               </button>
@@ -315,7 +319,7 @@ export function RankScreen(p: {
                   key={r.userId}
                   type="button"
                   className={bareButton}
-                  aria-label={`${r.name}${r.interestToMe ? ', 나에게 관심을 보냈어요' : ''}, 눌러서 다음 순위에 꽂기`}
+                  aria-label={`${r.name}${r.interestToMe ? ', 나에게 관심을 보냈어요' : ''}, 눌러서 사진을 고르고 다음 순위에 꽂기`}
                   onClick={() => p.onPlace(r.userId)}
                 >
                   <Polaroid
@@ -332,8 +336,51 @@ export function RankScreen(p: {
             </div>
           </Stack>
         )}
-        <Fine align="center">꽂지 않은 사람과는 매칭되지 않아요.</Fine>
+        <Stack gap={2}>
+          <Fine align="center">꽂지 않은 사람과는 매칭되지 않아요.</Fine>
+          {p.placed.length > 0 && <Fine align="center">꽂은 카드를 누르면 사진을 바꾸거나 뺄 수 있어요.</Fine>}
+        </Stack>
       </Body>
     </Screen>
+  )
+}
+
+/** 순위에 넣을 사람의 가장 괜찮은 사진 한 장 고르기(시트). 사진을 누르면 바로 정해집니다. */
+export function PhotoPickSheet(p: {
+  open: boolean
+  name: string
+  photos: PhotoRef[]
+  tone: number
+  selectedId: string | null
+  onPick: (photoId: string) => void
+  /** 이미 순위에 꽂은 사람이면 빼기 */
+  onRemove?: () => void
+  onClose: () => void
+}) {
+  return (
+    <Sheet open={p.open} title={`${p.name} 님의 가장 괜찮은 사진은?`} onClose={p.onClose}>
+      <Stack gap={18}>
+        <div className={x.pickGrid} role="group" aria-label="사진">
+          {p.photos.map((photo, i) => (
+            <button
+              key={photo.id}
+              type="button"
+              className={bareButton}
+              aria-label={`${i + 1}번째 사진 고르기`}
+              aria-pressed={photo.id === p.selectedId}
+              onClick={() => p.onPick(photo.id)}
+            >
+              <Polaroid width={104} photoHeight={128} photo={photo} tone={p.tone} selected={photo.id === p.selectedId} />
+            </button>
+          ))}
+        </div>
+        <Fine align="center">{`${p.name} 님에게는 시즌이 끝난 뒤 가장 많이 고른 사진만 알려요. 누가 골랐는지는 알리지 않아요.`}</Fine>
+        {p.onRemove && (
+          <Button variant="text" onClick={p.onRemove}>
+            순위에서 빼기
+          </Button>
+        )}
+      </Stack>
+    </Sheet>
   )
 }

@@ -1,4 +1,4 @@
-// 발표 뒤 화면(S11, S12, S12b, S13, S14, S16). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
+// 발표 뒤 화면(S11, S12, S12b, S13, S14, S16, S17). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
 import type { PhotoRef, ReportReason } from '../api/types'
 import {
   Body,
@@ -12,6 +12,7 @@ import {
   HelpButton,
   HeroPhoto,
   Lead,
+  Polaroid,
   PolaroidStack,
   RadioRow,
   Screen,
@@ -313,6 +314,46 @@ export function FeedbackScreen(p: {
             ))}
           </Stack>
         )}
+      </Body>
+    </Screen>
+  )
+}
+
+// ─── S17 가장 많이 고른 내 사진 ─────────────────────────
+
+/** 시즌의 매칭이 모두 끝난 뒤. 표 수는 나를 순위에 넣은 사람 수를 짐작하게 하므로 보여 주지 않습니다. */
+export function PhotoResultScreen(p: {
+  /** 똑같이 많으면 여러 장. 한 사진에 두 표 이상 모이지 않았으면 비어 있음 */
+  photos: PhotoRef[]
+  /** 예: '2월 3일 (수)' */
+  until: string
+  onHome: () => void
+  onBack: () => void
+}) {
+  const n = p.photos.length
+  const [width, photoHeight] = n === 1 ? [208, 260] : n === 2 ? [148, 184] : [104, 128]
+  return (
+    <Screen
+      top={<TopBar onBack={p.onBack} />}
+      footer={
+        <Button variant="soft" onClick={p.onHome}>
+          홈으로
+        </Button>
+      }
+    >
+      <Body top={16} gap={28}>
+        <Stack gap={12}>
+          <Title>{n > 0 ? '가장 많이 고른\n내 사진이에요' : '이번엔 표가\n한 사진에 모이지 않았어요'}</Title>
+          <Lead>{n > 1 ? '나를 순위에 넣은 분들이 똑같이 많이 골랐어요.' : n === 1 ? '나를 순위에 넣은 분들이 골랐어요.' : '두 분 이상이 같은 사진을 골랐을 때만 알려 드려요.'}</Lead>
+        </Stack>
+        {n > 0 && (
+          <div className={x.pickGrid}>
+            {p.photos.map((photo, i) => (
+              <Polaroid key={photo.id} width={width} photoHeight={photoHeight} photo={photo} tone={i} />
+            ))}
+          </div>
+        )}
+        {n > 0 && <Fine align="center">{`누가, 몇 명이 골랐는지는 알려 드리지 않아요. ${p.until} 전까지 볼 수 있어요.`}</Fine>}
       </Body>
     </Screen>
   )

@@ -1,4 +1,4 @@
-// 발표 뒤 화면 연결: S11 매칭 결과, S12/S12b 연락처 공개, S13 재매칭·미매칭, S16 피드백.
+// 발표 뒤 화면 연결: S11 매칭 결과, S12/S12b 연락처 공개, S13 재매칭·미매칭, S16 피드백, S17 사진 결과.
 import { useCallback, useState } from 'react'
 import { redirect, useLoaderData, useNavigate, useRevalidator } from 'react-router'
 import type { CandidateDetail, MatchDetail } from '../../api/types'
@@ -7,7 +7,7 @@ import { contactText } from '../../logic/format'
 import { resultScreen } from '../../logic/home'
 import { formatSeoul } from '../../logic/time'
 import { CandidateScreen } from '../../screens/candidates'
-import { ContactRevealScreen, FeedbackScreen, RematchScreen, ResultScreen } from '../../screens/match'
+import { ContactRevealScreen, FeedbackScreen, PhotoResultScreen, RematchScreen, ResultScreen } from '../../screens/match'
 import { MessageScreen } from '../../screens/message'
 import { ConfirmSheet, Toast } from '../../ui'
 import { api, requireSeason, sid, unwrap } from '../api'
@@ -228,6 +228,31 @@ export function FeedbackRoute() {
       onText={setText}
       onNext={() => (text.trim() ? void save({ text: text.trim() }) : index + 1 < questions.length ? setIndex(index + 1) : setDone(true))}
       onBack={() => (index > 0 ? setIndex(index - 1) : back(paths.match))}
+    />
+  )
+}
+
+// ─── S17 가장 많이 고른 내 사진 ─────────────────────────
+
+export async function photoResultLoader() {
+  const season = await requireSeason()
+  if (season.phase !== 'announced') throw redirect(paths.home)
+  const result = await unwrap(api.GET('/seasons/{season_id}/photo-result', { params: { path: sid(season) } }))
+  if (Date.now() < Date.parse(result.available_at)) throw redirect(paths.home)
+  return { photos: result.photos }
+}
+
+export function PhotoResultRoute() {
+  const { photos } = useLoaderData<typeof photoResultLoader>()
+  const season = useSeason()
+  const navigate = useNavigate()
+  const back = useBack()
+  return (
+    <PhotoResultScreen
+      photos={photos}
+      until={formatSeoul(season.schedule.purge_at, 'date')}
+      onHome={() => navigate(paths.home)}
+      onBack={() => back(paths.home)}
     />
   )
 }

@@ -15,34 +15,38 @@ const (
 	cx = "99999999-9999-4999-8999-999999999999" // 후보가 아닌 사람
 )
 
-var myCandidates = []string{c1, c2, c3}
+// 후보마다 볼 수 있는 사진
+var myCandidates = map[string][]string{c1: {"p1a", "p1b"}, c2: {"p2a"}, c3: {"p3a", "p3b", "p3c"}}
+
+type rank = rules.RankItem
 
 func TestCheckRankingOK(t *testing.T) {
-	got, err := rules.CheckRanking(myCandidates, []string{c3, c1, c2}, 8)
+	in := []rank{{c3, "p3b"}, {c1, "p1a"}, {c2, "p2a"}}
+	got, err := rules.CheckRanking(myCandidates, in, 8)
 	wantCode(t, err, "")
-	if !slices.Equal(got, []string{c3, c1, c2}) {
-		t.Fatalf("순서를 그대로 지켜야 합니다: %v", got)
+	if !slices.Equal(got, in) {
+		t.Fatalf("순서와 고른 사진을 그대로 지켜야 합니다: %v", got)
 	}
 
-	got, err = rules.CheckRanking(myCandidates, []string{c2}, 8)
+	got, err = rules.CheckRanking(myCandidates, []rank{{c2, "p2a"}}, 8)
 	wantCode(t, err, "")
-	if !slices.Equal(got, []string{c2}) {
+	if !slices.Equal(got, []rank{{c2, "p2a"}}) {
 		t.Fatalf("일부만 내도 됩니다: %v", got)
 	}
 
-	upper := "22222222-2222-4222-8222-22222222222A"
-	cands := []string{c1, "22222222-2222-4222-8222-22222222222a"}
-	in := []string{upper, c1}
-	got, err = rules.CheckRanking(cands, in, 8)
+	upper := rank{"22222222-2222-4222-8222-22222222222A", "P2A"}
+	lower := rank{"22222222-2222-4222-8222-22222222222a", "p2a"}
+	in = []rank{upper, {c1, "p1b"}}
+	got, err = rules.CheckRanking(map[string][]string{c1: {"p1b"}, lower.CandidateID: {"p2a"}}, in, 8)
 	wantCode(t, err, "")
-	if !slices.Equal(got, []string{"22222222-2222-4222-8222-22222222222a", c1}) {
+	if !slices.Equal(got, []rank{lower, {c1, "p1b"}}) {
 		t.Fatalf("소문자로 바꿔야 합니다: %v", got)
 	}
 	if in[0] != upper {
 		t.Fatal("입력 슬라이스를 바꾸면 안 됩니다")
 	}
 
-	got, err = rules.CheckRanking(myCandidates, []string{c1, c2, c3}, 3)
+	got, err = rules.CheckRanking(myCandidates, []rank{{c1, "p1a"}, {c2, "p2a"}, {c3, "p3a"}}, 3)
 	wantCode(t, err, "")
 	if len(got) != 3 {
 		t.Fatalf("k 명까지는 됩니다: %v", got)
@@ -50,7 +54,7 @@ func TestCheckRankingOK(t *testing.T) {
 }
 
 func TestCheckRankingEmpty(t *testing.T) {
-	for _, in := range [][]string{nil, {}} {
+	for _, in := range [][]rank{nil, {}} {
 		got, err := rules.CheckRanking(myCandidates, in, 8)
 		wantCode(t, err, "")
 		if got == nil || len(got) != 0 {
@@ -66,29 +70,35 @@ func TestCheckRankingEmpty(t *testing.T) {
 }
 
 func TestCheckRankingErrors(t *testing.T) {
+	aa := "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 	cases := []struct {
 		name   string
-		cands  []string
-		ranked []string
+		cands  map[string][]string
+		ranked []rank
 		k      int
 		code   apierr.Code
 	}{
-		{"k 명보다 많음", myCandidates, []string{c1, c2, c3}, 2, apierr.InvalidRequest},
-		{"같은 사람 두 번", myCandidates, []string{c1, c2, c1}, 8, apierr.InvalidRequest},
-		{"대소문자만 다른 같은 사람", []string{"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},
-			[]string{"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"}, 8, apierr.InvalidRequest},
-		{"후보가 아님", myCandidates, []string{c1, cx}, 8, apierr.NotCandidate},
-		{"후보가 0명인데 누군가를 냄", nil, []string{c1}, 8, apierr.NotCandidate},
-		{"형식이 이상한 값도 후보가 아님", myCandidates, []string{"not-a-uuid"}, 8, apierr.NotCandidate},
-		// 순서: 길이 → 중복 → 후보 여부
-		{"길이가 먼저", myCandidates, []string{cx, cx, cx}, 2, apierr.InvalidRequest},
-		{"중복이 후보 여부보다 먼저", myCandidates, []string{cx, cx}, 8, apierr.InvalidRequest},
+		{"k 명보다 많음", myCandidates, []rank{{c1, "p1a"}, {c2, "p2a"}, {c3, "p3a"}}, 2, apierr.InvalidRequest},
+		{"같은 사람 두 번", myCandidates, []rank{{c1, "p1a"}, {c2, "p2a"}, {c1, "p1b"}}, 8, apierr.InvalidRequest},
+		{"대소문자만 다른 같은 사람", map[string][]string{aa: {"p"}},
+			[]rank{{aa, "p"}, {"AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA", "p"}}, 8, apierr.InvalidRequest},
+		{"사진을 고르지 않음", myCandidates, []rank{{c1, "p1a"}, {c2, ""}}, 8, apierr.InvalidRequest},
+		{"후보가 아님", myCandidates, []rank{{c1, "p1a"}, {cx, "p"}}, 8, apierr.NotCandidate},
+		{"후보가 0명인데 누군가를 냄", nil, []rank{{c1, "p1a"}}, 8, apierr.NotCandidate},
+		{"형식이 이상한 값도 후보가 아님", myCandidates, []rank{{"not-a-uuid", "p"}}, 8, apierr.NotCandidate},
+		{"지워졌거나 없는 사진", myCandidates, []rank{{c1, "p1z"}}, 8, apierr.PhotoUnavailable},
+		{"다른 후보의 사진", myCandidates, []rank{{c1, "p2a"}}, 8, apierr.PhotoUnavailable},
+		// 순서: 길이 → 중복 → 사진을 골랐는지 → 후보 여부 → 볼 수 있는 사진인지
+		{"길이가 먼저", myCandidates, []rank{{cx, "p"}, {cx, "p"}, {cx, "p"}}, 2, apierr.InvalidRequest},
+		{"중복이 후보 여부보다 먼저", myCandidates, []rank{{cx, "p"}, {cx, "p"}}, 8, apierr.InvalidRequest},
+		{"고르지 않은 것이 후보 여부보다 먼저", myCandidates, []rank{{cx, ""}}, 8, apierr.InvalidRequest},
+		{"후보 여부가 사진보다 먼저", myCandidates, []rank{{c1, "p1z"}, {cx, "p"}}, 8, apierr.NotCandidate},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := rules.CheckRanking(c.cands, c.ranked, c.k)
 			wantCode(t, err, c.code)
-			wantField(t, err, "candidate_ids")
+			wantField(t, err, "items")
 			if got != nil {
 				t.Fatalf("오류일 때는 목록을 돌려주지 않습니다: %v", got)
 			}

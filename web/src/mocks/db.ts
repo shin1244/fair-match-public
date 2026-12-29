@@ -11,6 +11,7 @@ import type {
   OnboardingStep,
   Photo,
   ProfileInput,
+  RankedCandidate,
   Season,
   SurveyAnswerInput,
 } from '../api/types'
@@ -41,16 +42,17 @@ export interface MockState {
   crushes: Crush[]
   candidates: CandidateSummary[]
   interestTo: string | null
-  ranking: { ids: string[]; submitted_at: string | null }
+  ranking: { items: RankedCandidate[]; submitted_at: string | null }
   match: MyMatch
+  topPhotos: string[]
   feedback: FeedbackAnswer[]
   reports: Report[]
   seq: number
 }
 
 // 저장 모양이 바뀌면 번호를 올립니다. 옛 저장값에는 전에 입력한 값이 있을 수 있어 지웁니다.
-const KEY = 'fm-mock-db-2'
-const OLD_KEYS = ['fm-mock-db']
+const KEY = 'fm-mock-db-3'
+const OLD_KEYS = ['fm-mock-db', 'fm-mock-db-2']
 
 export function seedState(name: ScenarioName, now = new Date()): MockState {
   const s = SCENARIOS[name].seed(now)
@@ -70,8 +72,9 @@ export function seedState(name: ScenarioName, now = new Date()): MockState {
     crushes: [],
     candidates: s.candidates,
     interestTo: s.interestTo,
-    ranking: { ids: s.ranking, submitted_at: s.ranking.length ? s.season.schedule.interest_ends_at : null },
+    ranking: { items: s.ranking, submitted_at: s.ranking.length ? s.season.schedule.interest_ends_at : null },
     match: s.match,
+    topPhotos: s.topPhotos,
     feedback: [],
     reports: [],
     seq: 100,
@@ -187,7 +190,7 @@ export function entryView(s: MockState): Entry | null {
             viewed: s.candidates.filter((c) => c.viewed).length,
             interest_sent: s.interestTo !== null,
             ranking_submitted: s.ranking.submitted_at !== null,
-            ranking_count: s.ranking.ids.length,
+            ranking_count: s.ranking.items.length,
           }
         : null,
   }
