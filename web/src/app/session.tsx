@@ -43,7 +43,7 @@ export function onlySheetChanged(a: URL, b: URL): boolean {
 }
 
 /**
- * 맨 위 loader 는 화면을 옮길 때마다 다시 부릅니다(로그인, 본인 인증, 동의가 화면 사이에서 바뀌므로).
+ * 맨 위 loader 는 화면을 옮길 때마다 다시 부릅니다(로그인, 동의가 화면 사이에서 바뀌므로).
  * 시트만 열고 닫을 때는 부르지 않습니다.
  */
 export function rootShouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
@@ -110,7 +110,7 @@ export function SignedIn() {
   return <Outlet />
 }
 
-/** 로그인하면 볼 일이 없는 화면들(시작, 인증 방식, 메일 인증, 초대 링크) */
+/** 로그인하면 볼 일이 없는 화면들(시작, 위치 확인, 가입 정보, 휴대폰 인증, 가입 링크) */
 export function GuestOnly() {
   const { me } = useSession()
   if (me) return <Navigate to={paths.home} replace />

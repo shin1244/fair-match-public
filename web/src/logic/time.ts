@@ -50,6 +50,11 @@ export function seoulYear(iso: string): number {
   return new Date(Date.parse(iso) + SEOUL_OFFSET_MS).getUTCFullYear()
 }
 
+/** 한국 시간의 날짜. 'YYYY-MM-DD' */
+export function seoulDate(now: Date): string {
+  return new Date(now.getTime() + SEOUL_OFFSET_MS).toISOString().slice(0, 10)
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000
 const WEEKDAYS = '일월화수목금토'

@@ -5,7 +5,7 @@ import { paths } from './paths'
 import { useBack } from './session'
 
 /** 내 정보에서 고칠 때 함께 도는 화면 묶음 */
-const EDIT_GROUPS: readonly (readonly FlowScreen[])[] = [['age', 'distance'], ['survey'], ['photos', 'intro', 'contact'], ['exclude'], ['crush']]
+const EDIT_GROUPS: readonly (readonly FlowScreen[])[] = [['age'], ['survey'], ['photos', 'intro', 'contact'], ['exclude'], ['crush']]
 
 export function useFlowNav(screen: FlowScreen) {
   const navigate = useNavigate()
@@ -23,11 +23,11 @@ export function useFlowNav(screen: FlowScreen) {
       if (fromMe) return void navigate(n && group.includes(n) ? flowPath(n) + suffix : paths.me)
       navigate(n ? flowPath(n) : paths.home)
     },
-    /** 앞 화면으로. 본인 인증(S02c)은 되돌릴 수 없어서 그 앞은 홈입니다. */
+    /** 앞 화면으로. 참가 신청 시작은 되돌릴 수 없어서 그 앞은 홈입니다. */
     back(fallback?: string) {
       const p = prevScreen(screen)
       if (fromMe) return goBack(fallback ?? paths.me)
-      if (p === 'verify') return void navigate(paths.home)
+      if (p === 'consent') return void navigate(paths.home)
       goBack(fallback ?? (p ? flowPath(p) : paths.home))
     },
   }

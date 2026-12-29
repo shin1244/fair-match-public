@@ -1,13 +1,12 @@
-// 가입과 참가 신청 화면(S01~S05b, 설문, 연락처). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
-import { useEffect, useId, useRef, useState } from 'react'
+// 가입과 참가 신청 화면(S01~S05b, 동의, 설문, 연락처). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
+import { useEffect, useRef, useState } from 'react'
 import { BODY_LABELS } from '../logic/appearance'
 import { dropIndex, moveItem } from '../logic/photos'
-import type { DistanceOption, RegionTab } from '../logic/distance'
-import type { Contact, OrganizationKind, Photo as PhotoT, Region, Route, SurveyAnswerInput, SurveyQuestion } from './types'
+import { genderLabel } from '../logic/format'
+import type { ConsentKind, Contact, Gender, Photo as PhotoT, SurveyAnswerInput, SurveyQuestion } from './types'
 import {
   Body,
   Button,
-  ChoiceCard,
   Eyebrow,
   Fine,
   HeadRow,
@@ -15,7 +14,6 @@ import {
   InputRow,
   Lead,
   Photo,
-  Pill,
   PolaroidStack,
   Progress,
   RadioCard,
@@ -29,6 +27,7 @@ import {
   UnderlineInput,
 } from '../ui'
 import { CheckIcon, CloseIcon, PlusIcon } from '../ui/icons'
+import { DEMO, DEMO_CODE } from '../app/demo'
 import { SourceLink } from './SourceLink'
 import x from './screens.module.css'
 
@@ -36,19 +35,18 @@ import x from './screens.module.css'
  * 가입부터 사전 지목까지의 진행 막대에 표시할 단계입니다.
  */
 export const PROGRESS = {
-  auth: 1,
-  email: 2,
-  verify: 3,
+  area: 1,
+  info: 2,
+  phone: 3,
   age: 4,
-  distance: 5,
-  survey: 6,
-  photos: 7,
-  intro: 8,
-  contact: 9,
-  exclude: 10,
-  crush: 11,
+  survey: 5,
+  photos: 6,
+  intro: 7,
+  contact: 8,
+  exclude: 9,
+  crush: 10,
 } as const
-export const PROGRESS_TOTAL = 11
+export const PROGRESS_TOTAL = 10
 
 function OnboardingTop({ step, onBack, onRules }: { step: number; onBack?: () => void; onRules?: () => void }) {
   return (
@@ -63,8 +61,8 @@ function OnboardingTop({ step, onBack, onRules }: { step: number; onBack?: () =>
 
 export function StartScreen(p: {
   seasonName: string
-  /** 모집 지역. 예: '구디·가디'. 따로 정하지 않은 시즌이면 null */
-  recruitArea: string | null
+  /** 모집 지역. 예: '구디·가디' */
+  recruitArea: string
   /** 예: '구디·가디 · 12월 27일 (일)까지 모집해요' */
   recruitNote: string
   onJoin: () => void
@@ -76,7 +74,7 @@ export function StartScreen(p: {
       footer={
         <>
           <Fine align="center">
-            {import.meta.env.DEV && import.meta.env.VITE_MOCK !== 'off'
+            {DEMO
               ? '체험용 데모예요. 실제 사진이나 연락처는 입력하지 마세요.'
               : p.recruitNote}
           </Fine>
@@ -107,33 +105,14 @@ export function StartScreen(p: {
         />
         <Stack gap={12} style={{ paddingTop: 24 }}>
           <Title size={44}>{'한 시즌,\n한 사람.'}</Title>
-          <Lead>
-            {p.recruitArea ? `${p.recruitArea}에서 일하거나 사는\n사람들의 비영리 소개팅` : 'IT 업계 사람들과 이공계 대학생,\n그리고 그 친구들의 비영리 소개팅'}
-          </Lead>
+          <Lead>{`${p.recruitArea}에서 일하거나 사는\n사람들의 비영리 소개팅`}</Lead>
         </Stack>
       </Body>
     </Screen>
   )
 }
 
-// ─── S02 인증 방식 ───────────────────────────────────────
-
-export function AuthRouteScreen(p: { onBack: () => void; onSelect: (route: Route) => void }) {
-  return (
-    <Screen top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}>
-      <Body gap={32}>
-        <Title>{'어떻게\n오셨어요?'}</Title>
-        <Stack gap={12}>
-          <ChoiceCard title="IT 업계에서 일해요" sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
-          <ChoiceCard title="이공계 대학에 다녀요" sub="학교 이메일로 확인해요" onClick={() => p.onSelect('school')} />
-          <ChoiceCard title="초대받아서 왔어요" sub="초대 코드로 확인해요" onClick={() => p.onSelect('invite')} />
-        </Stack>
-      </Body>
-    </Screen>
-  )
-}
-
-// ─── S02 위치 확인(모집 지역이 있는 시즌) ─────────────────
+// ─── S02 위치 확인 ─────────────────
 
 export type AreaState = 'ask' | 'checking' | 'outside' | 'imprecise' | 'denied' | 'unavailable'
 
@@ -166,7 +145,7 @@ export function AreaScreen(p: {
   const first = p.state === 'ask' || p.state === 'checking'
   return (
     <Screen
-      top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}
+      top={<OnboardingTop step={PROGRESS.area} onBack={p.onBack} />}
       footer={
         <>
           <Fine align="center">위치 좌표는 이 기기에서만 쓰고 서버로 보내지 않아요.</Fine>
@@ -193,94 +172,178 @@ export function AreaScreen(p: {
   )
 }
 
-// ─── S02b 이메일 인증 ────────────────────────────────────
+// ─── S02b 가입 정보 ──────────────────────────────────────
 
-const EMAIL_COPY: Record<Route, { title: string; placeholder: string }> = {
-  work: { title: '회사 이메일을\n알려 주세요', placeholder: 'name@company.example' },
-  school: { title: '학교 이메일을\n알려 주세요', placeholder: 'name@school.example' },
-  invite: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
-  area: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
+/** 동의 한 줄. 문서는 '전문 보기'로 엽니다. */
+export interface ConsentRow {
+  kind: ConsentKind
+  title: string
+  required: boolean
+  checked: boolean
 }
 
-/**
- * 메일 주소를 받고(stage 'email'), 메일로 받은 6자리 코드를 받습니다(stage 'code').
- * 코드 입력 단계는 시안에 없어서 같은 모양으로 더했습니다.
- */
-export function EmailScreen(p: {
-  route: Route
-  /** login 이면 '이미 가입했어요'(S01)에서 온 로그인. 진행 막대 없이 가입한 메일을 받습니다. */
-  mode?: 'signup' | 'login'
-  stage: 'email' | 'code'
-  email: string
+function ConsentList(p: { rows: ConsentRow[]; onToggle: (kind: ConsentKind) => void; onView: (kind: ConsentKind) => void }) {
+  return (
+    <ul className={x.consents} aria-label="동의">
+      {p.rows.map((r) => (
+        <li key={r.kind}>
+          <label className={x.check}>
+            <input type="checkbox" checked={r.checked} onChange={() => p.onToggle(r.kind)} />
+            <span>
+              {r.title} <small>({r.required ? '필수' : '선택'})</small>
+            </span>
+          </label>
+          <button type="button" aria-label={`${r.title} 전문 보기`} onClick={() => p.onView(r.kind)}>
+            보기
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** 생년월일, 성별, 동의를 받습니다. 만 19세 미만이면 birthError 로 알리고 다음으로 가지 않습니다. */
+export function SignUpInfoScreen(p: {
+  /** 적은 숫자 그대로. 예: '19960412' */
+  birthDigits: string
+  birthError?: string | null
+  gender: Gender | null
+  consents: ConsentRow[]
+  onBirth: (digits: string) => void
+  onGender: (g: Gender) => void
+  onToggle: (kind: ConsentKind) => void
+  onView: (kind: ConsentKind) => void
+  onNext: () => void
+  onBack: () => void
+}) {
+  const ready = p.birthDigits.length === 8 && p.gender !== null && p.consents.every((c) => c.checked || !c.required)
+  return (
+    <Screen
+      top={<OnboardingTop step={PROGRESS.info} onBack={p.onBack} />}
+      footer={
+        <Button onClick={p.onNext} disabled={!ready}>
+          다음
+        </Button>
+      }
+    >
+      <Body gap={22}>
+        <Title size={30}>{'생년월일과 성별을\n알려 주세요'}</Title>
+        <Stack gap={10}>
+          <UnderlineInput
+            label="생년월일 여덟 자리"
+            large
+            inputMode="numeric"
+            autoComplete="bday"
+            placeholder="예: 19960412"
+            value={p.birthDigits}
+            error={p.birthError}
+            onChange={(e) => p.onBirth(e.currentTarget.value.replace(/\D/g, '').slice(0, 8))}
+          />
+          <Fine>나이를 확인한 뒤 출생 연도만 저장해요. 출생 연도는 후보에게 보여요.</Fine>
+        </Stack>
+        <Stack gap={10}>
+          <div className={x.segments} role="group" aria-label="성별">
+            {(['female', 'male'] as const).map((g) => (
+              <button key={g} type="button" className={x.segment} aria-pressed={p.gender === g} onClick={() => p.onGender(g)}>
+                {genderLabel(g)}
+              </button>
+            ))}
+          </div>
+          <Fine>가입한 뒤에는 바꿀 수 없어요.</Fine>
+        </Stack>
+        <ConsentList rows={p.consents} onToggle={p.onToggle} onView={p.onView} />
+      </Body>
+    </Screen>
+  )
+}
+
+// ─── S02c 휴대폰 인증 ────────────────────────────────────
+
+/** 번호를 받고(stage 'phone'), 문자로 받은 6자리 코드를 받습니다(stage 'code'). 가입과 로그인이 함께 씁니다. */
+export function PhoneScreen(p: {
+  /** login 이면 '이미 가입했어요'(S01)에서 온 로그인. 진행 막대가 없습니다. */
+  mode: 'signup' | 'login'
+  stage: 'phone' | 'code'
+  phone: string
   code: string
   error?: string | null
   busy?: boolean
-  onEmailChange: (v: string) => void
-  onCodeChange: (v: string) => void
+  /** 문자를 다시 받을 수 있을 때까지 남은 초. 0 이면 바로 */
+  wait: number
+  onPhone: (v: string) => void
+  onCode: (v: string) => void
   onSend: () => void
   onVerify: () => void
-  onResend: () => void
+  /** 가입하지 않은 번호로 로그인했을 때만: 가입하러 가기 */
+  onJoin?: () => void
   onBack: () => void
 }) {
   const login = p.mode === 'login'
-  const copy = login ? { title: '가입한 메일을\n알려 주세요', placeholder: 'name@company.example' } : EMAIL_COPY[p.route]
   const isCode = p.stage === 'code'
   return (
     <Screen
-      top={login ? <TopBar onBack={p.onBack} /> : <OnboardingTop step={PROGRESS.email} onBack={p.onBack} />}
+      top={login ? <TopBar onBack={p.onBack} /> : <OnboardingTop step={PROGRESS.phone} onBack={p.onBack} />}
       footer={
         isCode ? (
           <>
             <Button onClick={p.onVerify} disabled={p.busy || p.code.length !== 6}>
               확인
             </Button>
-            <Button variant="text" onClick={p.onResend} disabled={p.busy}>
-              메일 다시 받기
+            <Button variant="text" onClick={p.onSend} disabled={p.busy || p.wait > 0}>
+              {p.wait > 0 ? `${p.wait}초 뒤에 문자 다시 받기` : '문자 다시 받기'}
             </Button>
           </>
         ) : (
-          <Button onClick={p.onSend} disabled={p.busy || p.email.length === 0}>
-            {login ? '로그인 메일 받기' : '인증 메일 받기'}
-          </Button>
+          <>
+            <Button onClick={p.onSend} disabled={p.busy || p.phone.trim() === ''}>
+              {p.busy ? '문자를 보내고 있어요' : '인증 문자 받기'}
+            </Button>
+            {p.onJoin && (
+              <Button variant="text" onClick={p.onJoin}>
+                처음 왔어요, 가입할게요
+              </Button>
+            )}
+          </>
         )
       }
     >
       <Body gap={28}>
-        <Title>{isCode ? '메일로 받은\n여섯 자리를 넣어 주세요' : copy.title}</Title>
+        <Title>{isCode ? '문자로 받은\n여섯 자리를 넣어 주세요' : login ? '가입한 번호를\n알려 주세요' : '휴대폰 번호를\n알려 주세요'}</Title>
         <Stack gap={10}>
           {isCode ? (
             <UnderlineInput
+              key="code"
               label="인증 코드"
               large
+              autoFocus
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="000000"
               value={p.code}
               error={p.error}
-              onChange={(e) => p.onCodeChange(e.currentTarget.value)}
+              onChange={(e) => p.onCode(e.currentTarget.value)}
             />
           ) : (
             <UnderlineInput
-              label="이메일"
+              key="phone"
+              label="휴대폰 번호"
               large
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder={copy.placeholder}
-              value={p.email}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="010-0000-0000"
+              value={p.phone}
               error={p.error}
-              onChange={(e) => p.onEmailChange(e.currentTarget.value)}
+              onChange={(e) => p.onPhone(e.currentTarget.value)}
             />
           )}
           <Fine>
-            {isCode
-              ? `${p.email}로 보냈어요. 10분 안에 넣어 주세요.`
-              : login
-                ? '비밀번호 없이 메일로 받은 코드로 로그인해요.'
-                : p.route === 'area'
-                  ? '다른 참가자에게는 보이지 않아요. 회사 메일로 가입하면 같은 회사 사람을 후보에서 뺄 수 있어요.'
-                  : '인증에만 써요. 다른 참가자에게는 보이지 않아요.'}
+            {!isCode
+              ? '문자를 보내려고 번호를 Google Firebase에 전달해요. 다른 참가자에게는 보이지 않아요.'
+              : DEMO
+                ? `데모라서 문자는 가지 않아요. ${DEMO_CODE}을 넣어 주세요.`
+                : `${p.phone} 번호로 보냈어요. 받은 뒤 바로 넣어 주세요.`}
           </Fine>
         </Stack>
       </Body>
@@ -288,48 +351,38 @@ export function EmailScreen(p: {
   )
 }
 
-// ─── S02c 본인 인증 ──────────────────────────────────────
+// ─── 참가 신청 시작(시안 없음) ───────────────────────────
 
-export function VerifyScreen(p: {
-  agreed: boolean
+/** 이미 가입한 사람이 새 시즌에 신청할 때. 바뀐 동의서가 있으면 여기서 다시 받습니다. */
+export function ConsentScreen(p: {
+  seasonName: string
+  /** 다시 동의할 문서. 없으면 빈 배열 */
+  consents: ConsentRow[]
   busy?: boolean
   error?: string | null
-  onAgreedChange: (v: boolean) => void
-  onViewTerms: () => void
-  onVerify: () => void
+  onToggle: (kind: ConsentKind) => void
+  onView: (kind: ConsentKind) => void
+  onNext: () => void
   onBack: () => void
 }) {
-  const id = useId()
   return (
     <Screen
-      top={<OnboardingTop step={PROGRESS.verify} onBack={p.onBack} />}
+      top={<TopBar onBack={p.onBack} />}
       footer={
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 13 }}>
-            <input
-              id={id}
-              type="checkbox"
-              checked={p.agreed}
-              onChange={(e) => p.onAgreedChange(e.currentTarget.checked)}
-              style={{ width: 22, height: 22, margin: 0, accentColor: 'var(--color-text)' }}
-            />
-            <label htmlFor={id} style={{ flex: 1 }}>
-              참가 규칙과 개인정보 처리에 동의해요.
-            </label>
-            <button type="button" onClick={p.onViewTerms} style={{ height: 44, border: 0, background: 'none', padding: 0, fontSize: 13, textDecoration: 'underline' }}>
-              전문 보기
-            </button>
-          </div>
-          {p.error && <Fine>{p.error}</Fine>}
-          <Button onClick={p.onVerify} disabled={!p.agreed || p.busy}>
-            휴대폰으로 인증하기
+          {p.error && <Fine align="center">{p.error}</Fine>}
+          <Button onClick={p.onNext} disabled={p.busy || p.consents.some((c) => c.required && !c.checked)}>
+            참가 신청하기
           </Button>
         </>
       }
     >
-      <Body gap={12}>
-        <Title>{'본인 인증을\n할게요'}</Title>
-        <Lead>{'만 19세 이상인지 확인해요.\n성별과 출생 연도는 인증 결과를 그대로 써요.'}</Lead>
+      <Body gap={28}>
+        <Stack gap={12}>
+          <Title>{`${p.seasonName}\n참가 신청을 할게요`}</Title>
+          <Lead>{p.consents.length > 0 ? '동의서가 바뀌었어요. 읽고 다시 동의해 주세요.' : '나이대부터 차례로 확인해요. 지난번에 쓴 것이 남아 있으면 그대로 보여 드려요.'}</Lead>
+        </Stack>
+        {p.consents.length > 0 && <ConsentList rows={p.consents} onToggle={p.onToggle} onView={p.onView} />}
       </Body>
     </Screen>
   )
@@ -398,110 +451,6 @@ export function AgeScreen(p: {
         <Fine>서로의 나이대에 들어가야 후보가 돼요.</Fine>
       </Body>
     </Screen>
-  )
-}
-
-// ─── S03b 거리 ──────────────────────────────────────────
-
-export type { DistanceOption } from '../logic/distance'
-
-const SHOWN_REGIONS = 6
-
-export function DistanceScreen(p: {
-  /** 예: '서울·경기·인천' */
-  scopeLabel: string
-  regionName: string | null
-  options: DistanceOption[]
-  selected: number | null
-  onSelect: (level: DistanceOption['level']) => void
-  onChangeRegion: () => void
-  onNext: () => void
-  onBack: () => void
-  onRules: () => void
-}) {
-  return (
-    <Screen
-      top={<OnboardingTop step={PROGRESS.distance} onBack={p.onBack} onRules={p.onRules} />}
-      footer={
-        <Button onClick={p.onNext} disabled={p.regionName === null || p.selected === null}>
-          다음
-        </Button>
-      }
-    >
-      <Body gap={22}>
-        <Title size={30}>{'어디까지\n만나러 갈 수 있어요?'}</Title>
-        <button type="button" className={x.placeRow} onClick={p.onChangeRegion}>
-          <span className={x.placeText}>
-            <span className={x.placeSmall}>주로 지내는 곳 · {p.scopeLabel} 중에서</span>
-            <span className={x.placeName}>{p.regionName ?? '골라 주세요'}</span>
-          </span>
-          <span className={x.placeAction}>{p.regionName ? '바꾸기' : '고르기'}</span>
-        </button>
-        <Stack gap={8}>
-          {p.options.map((o) => (
-            <RadioCard
-              key={o.level}
-              name="distance"
-              checked={p.selected === o.level}
-              title={o.label}
-              note={o.note}
-              onSelect={() => p.onSelect(o.level)}
-            >
-              {o.regions && o.regions.length > 0 && (
-                <>
-                  {o.regions.slice(0, SHOWN_REGIONS).map((r) => (
-                    <Pill key={r}>{r}</Pill>
-                  ))}
-                  {o.regions.length > SHOWN_REGIONS && <Pill>외 {o.regions.length - SHOWN_REGIONS}곳</Pill>}
-                </>
-              )}
-            </RadioCard>
-          ))}
-        </Stack>
-        <Fine>가까울수록 후보가 8명보다 적을 수 있어요.</Fine>
-      </Body>
-    </Screen>
-  )
-}
-
-/**
- * 지낼 곳 고르기(시트). 위에 시도 탭, 아래에 그 시도의 시군구.
- * 탭은 logic/distance.ts 의 regionTabs 가 만든 순서 그대로 받습니다.
- */
-export function RegionSheet(p: {
-  open: boolean
-  tabs: RegionTab[]
-  /** 지금 보고 있는 탭의 시도 코드 */
-  tab: string
-  selected: string | null
-  busy?: boolean
-  onTab: (sidoCode: string) => void
-  onPick: (region: Region) => void
-  onClose: () => void
-}) {
-  const current = p.tabs.find((t) => t.sidoCode === p.tab) ?? p.tabs[0]
-  return (
-    <Sheet open={p.open} title="주로 지내는 곳" onClose={p.onClose}>
-      <Stack gap={16}>
-        <div className={x.segments} role="group" aria-label="시도">
-          {p.tabs.map((t) => (
-            <button key={t.sidoCode} type="button" className={x.segment} aria-pressed={t.sidoCode === current?.sidoCode} onClick={() => p.onTab(t.sidoCode)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <ul className={x.regionGrid} aria-label={`${current?.label ?? ''} 시군구`}>
-          {current?.regions.map((r) => (
-            <li key={r.code}>
-              <button type="button" className={x.regionItem} aria-pressed={p.selected === r.code} disabled={p.busy} onClick={() => p.onPick(r)}>
-                {r.short_name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Fine>후보에게는 구 이름만 보여요.</Fine>
-      </Stack>
-    </Sheet>
   )
 }
 
@@ -917,15 +866,19 @@ const CONTACT_KINDS: { kind: Contact['kind']; label: string; placeholder: string
 ]
 
 /**
- * 연락처 받기. 상호 호감 쌍은 발표 때 바로 열리므로 참가 확정 전에 받아야 해서 S04b 뒤에 넣었습니다.
+ * 연락처와 알림 메일 받기. 상호 호감 쌍은 발표 때 바로 열리므로 참가 확정 전에 받아야 해서 S04b 뒤에 넣었습니다.
  * 시안에 없어서 새로 만든 화면입니다.
  */
 export function ContactScreen(p: {
   kind: Contact['kind']
   value: string
   error?: string | null
+  /** 단계 알림을 받을 메일 */
+  email: string
+  emailError?: string | null
   onKind: (k: Contact['kind']) => void
   onValue: (v: string) => void
+  onEmail: (v: string) => void
   onNext: () => void
   onBack: () => void
   onRules: () => void
@@ -935,7 +888,7 @@ export function ContactScreen(p: {
     <Screen
       top={<OnboardingTop step={PROGRESS.contact} onBack={p.onBack} onRules={p.onRules} />}
       footer={
-        <Button onClick={p.onNext} disabled={p.value.trim() === ''}>
+        <Button onClick={p.onNext} disabled={p.value.trim() === '' || p.email.trim() === ''}>
           다음
         </Button>
       }
@@ -961,6 +914,19 @@ export function ContactScreen(p: {
           error={p.error}
           onChange={(e) => p.onValue(e.currentTarget.value)}
         />
+        <Stack gap={10} style={{ paddingTop: 12 }}>
+          <UnderlineInput
+            label="알림 받을 메일"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="알림 받을 메일 주소"
+            value={p.email}
+            error={p.emailError}
+            onChange={(e) => p.onEmail(e.currentTarget.value)}
+          />
+          <Fine>단계가 바뀔 때만 보내요. 상대에게는 보이지 않아요. 회사 메일을 적으면 같은 회사 사람을 후보에서 뺄 수 있어요.</Fine>
+        </Stack>
       </Body>
     </Screen>
   )
@@ -969,8 +935,8 @@ export function ContactScreen(p: {
 // ─── S05 피하고 싶은 사람 ────────────────────────────────
 
 export function ExcludeScreen(p: {
-  /** 소속 인증이 없으면(초대 경로, 개인 메일) null: 같은 소속 스위치를 숨깁니다 */
-  orgKind: OrganizationKind | null
+  /** 알림 메일의 회사 도메인. 누구나 쓰는 메일이면 null: 같은 회사 스위치를 숨깁니다 */
+  companyDomain: string | null
   excludeSameOrg: boolean
   phone: string
   error?: string | null
@@ -995,9 +961,10 @@ export function ExcludeScreen(p: {
           <Lead>서로 후보에 나오지 않아요. 상대는 알 수 없어요.</Lead>
         </Stack>
         <div>
-          {p.orgKind && (
+          {p.companyDomain && (
             <ToggleRow
-              label={p.orgKind === 'school' ? '같은 학교 사람 모두' : '같은 회사 사람 모두'}
+              label="같은 회사 사람 모두"
+              sub={`알림 메일이 @${p.companyDomain}인 사람을 빼요`}
               checked={p.excludeSameOrg}
               onChange={p.onExcludeSameOrg}
             />
@@ -1109,7 +1076,7 @@ export function CrushScreen(p: {
       <Sheet open={p.editing !== null} title="전화번호로 적기" onClose={p.onCancel}>
         <Stack gap={16} style={{ paddingTop: 8 }}>
           <Lead color="var(--color-text-sub)">
-            서로 적은 사람은 일반 후보보다 먼저 매칭해요. 나이·거리·설문 조건은 적용하지 않지만 제외하거나 차단한 사람과는 연결되지 않아요.
+            서로 적은 사람은 일반 후보보다 먼저 매칭해요. 나이·설문 조건은 적용하지 않지만 제외하거나 차단한 사람과는 연결되지 않아요.
           </Lead>
           <UnderlineInput
             label="전화번호"
@@ -1123,7 +1090,7 @@ export function CrushScreen(p: {
               p.onPhone(e.currentTarget.value)
             }}
           />
-          <label className={x.crushConsent}>
+          <label className={x.check}>
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.currentTarget.checked)} />
             이 사람과 우선 매칭되면 추가 수락 없이 발표 날 서로의 연락처를 공개하는 데 동의해요.
           </label>

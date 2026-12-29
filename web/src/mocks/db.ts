@@ -6,7 +6,6 @@ import type {
   Crush,
   Entry,
   Exclusion,
-  Invite,
   Me,
   MyMatch,
   OnboardingStep,
@@ -18,25 +17,19 @@ import type {
 import type { components } from '../api/schema'
 import { isBodyType, isHeightCm } from '../logic/appearance'
 import { ONBOARDING_ORDER } from '../logic/home'
-import { makeCandidates, makeSeason, SURVEY_EXAMPLES } from './fixtures'
-import { findRegion } from './regions'
-import { DEFAULT_SCENARIO, isScenarioName, SCENARIOS, type ScenarioName, type StoredEntry } from './scenarios'
+import { toE164 } from '../logic/signup'
+import { SURVEY_EXAMPLES } from './fixtures'
+import { DEFAULT_SCENARIO, isScenarioName, MOCK_PHONE, SCENARIOS, type ScenarioName, type StoredEntry } from './scenarios'
 
 type FeedbackAnswer = components['schemas']['FeedbackAnswer']
 type Report = components['schemas']['Report']
-
-export interface Challenge {
-  email: string
-  intent: 'signup' | 'login'
-  route?: 'work' | 'school' | 'invite' | 'area'
-  invite_code?: string
-  expires_at: string
-}
 
 export interface MockState {
   scenario: ScenarioName
   signedIn: boolean
   hasAccount: boolean
+  /** 계정의 휴대폰 번호('+8210…') */
+  phone: string
   season: Season
   me: Me
   profile: Required<ProfileInput> | null
@@ -51,14 +44,13 @@ export interface MockState {
   ranking: { ids: string[]; submitted_at: string | null }
   match: MyMatch
   feedback: FeedbackAnswer[]
-  invites: Invite[]
   reports: Report[]
-  challenges: Record<string, Challenge>
-  identityPending: string | null
   seq: number
 }
 
-const KEY = 'fm-mock-db'
+// 저장 모양이 바뀌면 번호를 올립니다. 옛 저장값에는 전에 입력한 값이 있을 수 있어 지웁니다.
+const KEY = 'fm-mock-db-2'
+const OLD_KEYS = ['fm-mock-db']
 
 export function seedState(name: ScenarioName, now = new Date()): MockState {
   const s = SCENARIOS[name].seed(now)
@@ -66,6 +58,7 @@ export function seedState(name: ScenarioName, now = new Date()): MockState {
     scenario: name,
     signedIn: s.signedIn,
     hasAccount: s.hasAccount,
+    phone: toE164(MOCK_PHONE),
     season: s.season,
     me: s.me,
     profile: s.profile,
@@ -80,10 +73,7 @@ export function seedState(name: ScenarioName, now = new Date()): MockState {
     ranking: { ids: s.ranking, submitted_at: s.ranking.length ? s.season.schedule.interest_ends_at : null },
     match: s.match,
     feedback: [],
-    invites: [],
     reports: [],
-    challenges: {},
-    identityPending: null,
     seq: 100,
   }
 }
@@ -108,22 +98,11 @@ export function db(): MockState {
     return state
   }
   if (state) return state
+  for (const key of OLD_KEYS) storage()?.removeItem(key)
   const saved = storage()?.getItem(KEY)
   if (saved) {
     try {
       state = JSON.parse(saved) as MockState
-      // 이전 버전의 저장값에 없는 시즌 칸을 채운다.
-      state.season = { ...makeSeason(state.season.phase), ...state.season }
-      // 이전 버전의 예시 후보만 갱신한다. 본인 프로필은 직접 입력해야 한다.
-      const examples = makeCandidates()
-      const partner = state.match.match?.partner
-      for (const c of partner ? [...state.candidates, partner] : state.candidates) {
-        const example = examples.find((e) => e.user_id === c.user_id)
-        if (example) {
-          c.height_cm ??= example.height_cm
-          c.body_type ??= example.body_type
-        }
-      }
       // 새로고침하면 브라우저가 만든 임시 사진 주소(blob:)는 사라집니다.
       state.photos = state.photos.filter((p) => !p.url.startsWith('blob:'))
       return state
@@ -166,9 +145,11 @@ const ORIGIN = typeof location === 'undefined' ? 'http://localhost' : location.o
 
 /** 동의서. 문서는 web/public/docs 의 예시 쪽(실제 문서는 출시 전에 운영자가 씀) */
 export const CONSENT_DOCS = [
-  { kind: 'terms', version: '2026-12-01', title: '참가 규칙', url: `${ORIGIN}/docs/terms.html`, required: true },
-  { kind: 'privacy', version: '2026-12-01', title: '개인정보 수집·이용 동의', url: `${ORIGIN}/docs/privacy.html`, required: true },
+  { kind: 'terms', version: '2026-12-01', title: '참가 규칙에 동의해요', url: `${ORIGIN}/docs/terms.html`, required: true },
+  { kind: 'privacy', version: '2026-12-01', title: '개인정보 수집·이용에 동의해요', url: `${ORIGIN}/docs/privacy.html`, required: true },
+  { kind: 'adult', version: '2026-12-01', title: '만 19세 이상이에요', url: `${ORIGIN}/docs/adult.html`, required: true },
   { kind: 'sensitive', version: '2026-12-01', title: '민감정보(종교) 처리 동의', url: `${ORIGIN}/docs/sensitive.html`, required: false },
+  { kind: 'retention', version: '2026-12-01', title: '프로필을 1년 동안 보관해요', url: `${ORIGIN}/docs/retention.html`, required: false },
 ] as const
 
 /** 서버 rules.MissingSteps 와 같은 규칙 */
@@ -177,13 +158,12 @@ export function missingSteps(s: MockState): OnboardingStep[] {
   const missing = new Set<OnboardingStep>()
   const agreed = (kind: string, version: string) => s.me.consents.some((c) => c.kind === kind && c.version === version)
   if (CONSENT_DOCS.some((d) => d.required && !agreed(d.kind, d.version))) missing.add('consents')
-  if (!s.me.identity.verified) missing.add('identity')
   if (!e?.age_set) missing.add('age')
-  if (!e?.region_code || !e.distance_level || e.distance_level < 1 || e.distance_level > 5) missing.add('location')
   if (SURVEY_EXAMPLES.some((q) => !q.sensitive && !s.answers[q.key])) missing.add('survey')
   if (s.photos.length < 3) missing.add('photos')
   if (!isHeightCm(s.profile?.height_cm) || !isBodyType(s.profile?.body_type)) missing.add('profile')
   if (!s.contact) missing.add('contact')
+  if (!s.me.email) missing.add('email')
   return ONBOARDING_ORDER.filter((step) => missing.has(step))
 }
 
@@ -197,10 +177,6 @@ export function entryView(s: MockState): Entry | null {
     status: e.status,
     gender: e.gender,
     age: { birth_year_min: e.birth_year_min, birth_year_max: e.birth_year_max },
-    location: {
-      region: e.region_code ? (findRegion(e.region_code) ?? null) : null,
-      distance_level: e.distance_level,
-    },
     exclude_same_org: e.exclude_same_org,
     rematch_opt_in: e.rematch_opt_in,
     onboarding: { missing, complete: missing.length === 0 },

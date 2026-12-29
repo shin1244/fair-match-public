@@ -25,22 +25,22 @@ describe('createApi', () => {
   })
 
   it('앱 방식은 Bearer 토큰을 싣는다', async () => {
-    const { seen, fetch } = recorder(() => json(200, { regions: [] }))
+    const { seen, fetch } = recorder(() => json(200, { documents: [] }))
     const api = createApi({
       baseUrl: 'https://example.test/api/v1',
       auth: { kind: 'bearer', token: () => 't0k' },
       fetch,
     })
-    await api.GET('/regions')
+    await api.GET('/consents/current')
     expect(seen[0]?.headers.get('Authorization')).toBe('Bearer t0k')
   })
 })
 
 describe('unwrap', () => {
   it('성공하면 data 를 돌려준다', async () => {
-    const { fetch } = recorder(() => json(200, { regions: [] }))
+    const { fetch } = recorder(() => json(200, { documents: [] }))
     const api = createApi({ baseUrl: 'https://example.test/api/v1', auth: { kind: 'cookie' }, fetch })
-    await expect(unwrap(api.GET('/regions'))).resolves.toEqual({ regions: [] })
+    await expect(unwrap(api.GET('/consents/current'))).resolves.toEqual({ documents: [] })
   })
 
   it('실패하면 ApiError 를 던진다', async () => {
@@ -48,7 +48,7 @@ describe('unwrap', () => {
       json(409, { error: { code: 'phase_closed', message: '관심 마감이 지났어요.' } }),
     )
     const api = createApi({ baseUrl: 'https://example.test/api/v1', auth: { kind: 'cookie' }, fetch })
-    const err = await unwrap(api.GET('/regions')).catch((e: unknown) => e)
+    const err = await unwrap(api.GET('/consents/current')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).code).toBe('phase_closed')
   })
@@ -58,7 +58,7 @@ describe('unwrap', () => {
       throw new TypeError('Failed to fetch')
     }
     const api = createApi({ baseUrl: 'https://example.test/api/v1', auth: { kind: 'cookie' }, fetch })
-    const err = await unwrap(api.GET('/regions')).catch((e: unknown) => e)
+    const err = await unwrap(api.GET('/consents/current')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).code).toBe('network')
   })

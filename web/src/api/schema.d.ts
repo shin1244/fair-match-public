@@ -24,47 +24,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/regions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 지낼 곳으로 고를 수 있는 시군구 (S03b 거리)
-         * @description 진행 중인 시즌의 지역 범위(시즌 1은 서울·경기·인천) 안의 시군구입니다. 진행 중인 시즌이 없으면 404 입니다.
-         */
-        get: operations["listRegions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/regions/{region_code}/reach": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 거리 단계별로 포함되는 시군구 (S03b 거리)
-         * @description 다섯 단계 각각에 포함되는 시군구를 돌려줍니다. 단계는 누적이라 2단계는 1단계를 포함합니다.
-         *     5단계(멀어도 좋아요)는 시즌 지역 전체라서 `regions` 를 비우고 `all_regions: true` 로 표시합니다.
-         */
-        get: operations["getRegionReach"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/consents/current": {
         parameters: {
             query?: never;
@@ -72,7 +31,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 현재 약관과 동의서 버전 (S02c 본인 인증의 '전문 보기') */
+        /** 현재 약관과 동의서 버전 (S02b 가입 정보의 '전문 보기') */
         get: operations["listCurrentConsents"];
         put?: never;
         post?: never;
@@ -90,8 +49,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 초대 코드 확인 (S02 '초대받아서 왔어요')
-         * @description 초대한 사람이 누구인지는 알려 주지 않습니다.
+         * 가입 링크 확인
+         * @description 운영자가 직접 보내는 가입 링크의 코드(`seasons.invite_code`)를 확인합니다. 시즌에 하나이고 여러 사람이 함께 씁니다.
+         *     이 링크로 온 사람은 현재 위치를 확인하지 않고 가입합니다.
          */
         get: operations["getInvite"];
         put?: never;
@@ -102,7 +62,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/email/start": {
+    "/auth/signup": {
         parameters: {
             query?: never;
             header?: never;
@@ -112,26 +72,33 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 인증 메일 보내기 (S02b 이메일 인증, S01 '이미 가입했어요')
-         * @description 6자리 코드를 메일로 보냅니다. 코드는 10분 동안 유효하고 5번까지 틀릴 수 있습니다.
+         * 휴대폰 인증을 마친 사람의 가입 (S02b 가입 정보 → S02c 휴대폰 인증)
+         * @description 생년월일, 성별, 동의를 먼저 받고 휴대폰을 인증한 뒤 한 번에 보냅니다. 문자 코드를 보내고 확인하는 일은
+         *     클라이언트와 Firebase 가 하고, 서버는 ID 토큰의 서명과 `phone_number` 를 확인합니다.
+         *     번호는 토큰에서만 읽고, 원문 대신 HMAC 만 저장합니다.
          *
-         *     - `intent: signup` 이고 `route` 가 `work`/`school` 이면 메일 도메인이 허용 목록(org_domains)에 있어야 합니다.
-         *       목록의 도메인과 정확히 같아야 하고, 하위 도메인(예: 학과 메일)은 목록에 따로 있어야 합니다.
-         *       허용 목록에 없으면 `422 domain_not_allowed` 입니다.
-         *     - `route: area` 는 클라이언트가 기기에서 위치를 확인한 뒤에 씁니다. 메일 도메인은 제한하지 않고,
-         *       허용 목록에 있는 도메인이면 소속도 함께 인증합니다. 서버는 좌표를 받지 않으므로 위치를 다시 검사하지 않습니다.
-         *     - 시즌에 `recruit_area` 가 있으면 `area` 와 `invite` 만, 없으면 `area` 를 뺀 나머지만 받습니다. 어긋나면 `400 invalid_request` 입니다.
-         *     - `route: invite` 이면 `invite_code` 가 유효해야 하고 메일 도메인은 보지 않습니다.
-         *     - 이미 가입한 메일인지는 이 단계에서 알려 주지 않습니다. 코드를 확인한 뒤에 알려 줍니다.
+         *     - 생년월일과 성별은 본인이 적은 값입니다. 휴대폰 인증으로는 나이와 성별을 확인할 수 없습니다.
+         *       생년월일은 만 19세 이상인지 계산하는 데만 쓰고 출생 연도만 남깁니다.
+         *     - 이미 가입한 번호면 새로 만들지 않고 그 계정으로 로그인합니다(`created: false`). 보낸 가입 정보는 쓰지 않습니다.
+         *     - `route: area` 는 클라이언트가 기기에서 위치를 확인한 뒤에 씁니다. 서버는 좌표를 받지 않으므로 다시 검사하지 않습니다.
+         *     - `route: invite` 면 `invite_code` 가 필요합니다. 틀리면 `422 invite_invalid` 입니다.
+         *
+         *     계정을 만들지 않는 경우:
+         *     - `403 consent_required`: 필수 동의(terms, privacy, adult)가 빠짐
+         *     - `422 phone_unverified`: ID 토큰이 틀리거나 만료됨, 휴대폰으로 인증한 토큰이 아님, 인증한 지 5분이 지남
+         *     - `422 under_age`: 만 19세 미만(한국 날짜로 생일 당일부터 만 19세)
+         *     - `422 account_banned`: 이용이 제한된 번호
+         *
+         *     ID 토큰은 맞는데 계정을 만들지 않았으면, 이 인증으로 막 생긴 Firebase 계정을 서버가 지워 번호가 남지 않게 합니다.
          */
-        post: operations["startEmailChallenge"];
+        post: operations["signUp"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/email/verify": {
+    "/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -141,14 +108,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 인증 코드 확인하고 로그인
-         * @description 코드가 맞으면 세션을 만듭니다. 웹(`client: web`)은 `Set-Cookie` 로만 받고, 앱(`client: app`)은 본문의 `session_token` 으로 받습니다.
-         *
-         *     - signup 인데 이미 계정이 있으면 새로 만들지 않고 그 계정으로 로그인합니다(`created: false`).
-         *     - login 인데 계정이 없으면 `422 no_account` 입니다.
-         *     - 초대 경로로 가입하면 초대장이 이 계정에 묶입니다(성별은 본인 인증 때 확인).
+         * 가입한 번호로 로그인 (S01 '이미 가입했어요')
+         * @description ID 토큰은 가입과 같은 방법으로 확인합니다(`422 phone_unverified`, `422 account_banned`).
+         *     가입한 적이 없는 번호면 `422 no_account` 입니다. 계정은 Firebase uid 로 찾고, 없으면 번호의 HMAC 으로 찾아 uid 를 고칩니다.
+         *     `no_account` 로 답할 때는 이 인증으로 막 생긴 Firebase 계정을 서버가 지워 번호가 남지 않게 합니다.
          */
-        post: operations["verifyEmailChallenge"];
+        post: operations["logIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -164,56 +129,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 로그아웃 (지금 세션만 끝냄) */
+        /**
+         * 로그아웃 (이 기기만)
+         * @description 웹은 `__session` 쿠키를 지웁니다. 앱은 가지고 있던 세션 토큰을 버립니다. 다른 기기의 세션은 그대로입니다.
+         */
         post: operations["logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/identity/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 휴대폰 본인 인증 시작 (S02c 본인 인증)
-         * @description 본인 인증 제공자 창을 여는 데 필요한 값을 돌려줍니다. 제공자는 아직 정하지 않았고
-         *     `params` 의 모양은 제공자에 따라 다릅니다. 이미 인증을 마친 계정은 `409 already_verified` 입니다.
-         */
-        post: operations["startIdentityVerification"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/identity/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 휴대폰 본인 인증 결과 확인
-         * @description 서버가 제공자에게 결과를 직접 조회합니다(클라이언트가 보낸 이름·생년월일은 믿지 않습니다).
-         *     성별과 출생 연도는 인증 결과를 그대로 저장하고, 이름과 생년월일 전체는 저장하지 않습니다.
-         *
-         *     거절 사유(`422`):
-         *     - `under_age`: 만 19세 미만
-         *     - `identity_in_use`: 같은 사람이 이미 다른 계정으로 가입함
-         *     - `identity_banned`: 이용이 제한된 사람
-         *     - `invite_gender_mismatch`: 초대장의 성별과 다름(초대장은 다시 쓸 수 있게 풀림)
-         */
-        post: operations["completeIdentityVerification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -230,8 +150,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 동의하기 (S02c 참가 규칙·개인정보 동의, 설문의 민감정보 동의)
-         * @description 보낸 버전이 현재 버전과 다르면 `422 consent_outdated` 입니다.
+         * 동의하기 (설문의 민감정보 동의, 프로필 보관 동의, 바뀐 약관)
+         * @description 가입할 때의 동의는 `/auth/signup` 에 함께 보냅니다. 보낸 버전이 현재 버전과 다르면 `422 consent_outdated` 입니다.
          */
         post: operations["agreeConsents"];
         delete?: never;
@@ -240,7 +160,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/consents/sensitive": {
+    "/me/consents/{kind}": {
         parameters: {
             query?: never;
             header?: never;
@@ -251,10 +171,13 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * 민감정보 동의 철회 (S15 내 정보)
-         * @description 철회하면 민감 문항(종교)의 답을 함께 지웁니다. 필수 동의(terms, privacy)는 철회 대신 탈퇴로 처리합니다.
+         * 선택 동의 철회 (S15 내 정보)
+         * @description 선택 동의만 철회할 수 있습니다. 필수 동의(terms, privacy, adult)는 철회 대신 탈퇴로 처리합니다.
+         *
+         *     - `sensitive`: 민감 문항(종교)의 답을 함께 지웁니다.
+         *     - `retention`: 다음 시즌 정리 때 프로필, 사진, 연락처를 지웁니다. 참가 중인 시즌이 없으면 하루 안에 지웁니다.
          */
-        delete: operations["withdrawSensitiveConsent"];
+        delete: operations["withdrawConsent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -274,12 +197,16 @@ export interface paths {
         /**
          * 탈퇴하고 데이터 삭제 (S15)
          * @description 계정과 프로필, 사진, 모든 시즌 데이터를 지웁니다. 매칭 상대에게 열린 연락처도 함께 사라집니다.
-         *     신고 기록과 차단은 안전을 위해 본인 인증 해시로만 남깁니다.
+         *     나를 신고한 기록과 이용 제한은 안전을 위해 전화번호의 HMAC 으로만 남깁니다.
+         *     Firebase 에 있는 전화번호 계정도 함께 지웁니다.
          */
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        /** 알림 설정 바꾸기 (S15 알림) */
+        /**
+         * 알림 메일과 알림 설정 바꾸기 (연락처 단계, S15 알림)
+         * @description `email` 은 단계가 바뀔 때 알림을 받을 주소입니다. 확인 메일을 보내지 않으므로 본인 주소인지, 그 회사 사람인지는 알 수 없습니다.
+         */
         patch: operations["updateMe"];
         trace?: never;
     };
@@ -419,7 +346,7 @@ export interface paths {
         put?: never;
         /**
          * 시즌 참가 시작
-         * @description 본인 인증과 필수 동의를 마친 사람만 시작할 수 있습니다. 모집 기간에만 받습니다.
+         * @description 필수 동의가 현재 버전인 사람만 시작할 수 있습니다(`403 consent_required`). 모집 기간에만 받습니다.
          *     이미 참가 중이면 지금 참가 상태를 그대로 돌려줍니다(멱등).
          */
         post: operations["joinSeason"];
@@ -432,8 +359,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * 나이대, 지역·거리, 같은 회사 제외, 재매칭 참여 바꾸기 (S03, S03b, S05, S13)
-         * @description 보낸 필드만 바꿉니다. 나이대·지역·거리·같은 회사 제외는 모집 마감까지,
+         * 나이대, 같은 회사 제외, 재매칭 참여 바꾸기 (S03, S05, S13)
+         * @description 보낸 필드만 바꿉니다. 나이대와 같은 회사 제외는 모집 마감까지,
          *     재매칭 참여는 재매칭 실행 전까지 바꿀 수 있습니다.
          */
         patch: operations["updateEntry"];
@@ -823,56 +750,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/seasons/{season_id}/invites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                season_id: components["parameters"]["SeasonId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * 초대 현황 (S07 초대)
-         * @description 부족한 성별, 성별마다 남은 초대장 수, 내가 만든 초대장과 초대한 사람 수를 돌려줍니다.
-         */
-        get: operations["getInviteOverview"];
-        put?: never;
-        /**
-         * 초대장 만들기 (S07 '링크 복사')
-         * @description 초대장 한 장은 한 사람만 쓸 수 있습니다. 성별마다 한도가 있고(부족한 성별 3장, 넘치는 성별 1장),
-         *     한도를 넘으면 `409 quota_exceeded` 입니다. 시즌의 `invites_open` 이 false 면 `409 phase_closed` 입니다.
-         */
-        post: operations["createInvite"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/seasons/{season_id}/invites/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                season_id: components["parameters"]["SeasonId"];
-                code: components["parameters"]["InviteCode"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * 쓰지 않은 초대장 거두기
-         * @description 이미 누군가 가입에 쓴 초대장은 거둘 수 없습니다(`409 invite_used`).
-         */
-        delete: operations["revokeInvite"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/reports": {
         parameters: {
             query?: never;
@@ -935,52 +812,43 @@ export interface components {
          *     | --- | --- | --- |
          *     | invalid_request | 400 | 형식이 틀림 |
          *     | unauthenticated | 401 | 로그인 필요 |
-         *     | identity_required | 403 | 휴대폰 본인 인증 필요 |
          *     | consent_required | 403 | 필수 동의 필요 |
          *     | not_participant | 403 | 이 시즌 참가자가 아님 |
          *     | not_found | 404 | 없거나 볼 수 없음 |
          *     | phase_closed | 409 | 지금 단계에서는 할 수 없음(마감 지남, 아직 열리지 않음) |
-         *     | already_verified | 409 | 이미 본인 인증을 마침 |
          *     | already_responded | 409 | 이미 수락·거절함 |
          *     | no_response_needed | 409 | 상호 호감 쌍이라 응답이 없음 |
-         *     | quota_exceeded | 409 | 초대장, 사진, 제외 목록 한도 넘음 |
+         *     | quota_exceeded | 409 | 사진, 제외 목록 한도 넘음 |
          *     | photo_minimum | 409 | 참가 확정 뒤 사진을 3장 아래로 줄일 수 없음 |
-         *     | invite_used | 409 | 이미 쓴 초대장 |
-         *     | domain_not_allowed | 422 | 허용 목록에 없는 메일 도메인 |
-         *     | invite_invalid | 422 | 없거나 쓴 초대장 |
-         *     | invalid_code | 422 | 인증 코드가 틀림 |
-         *     | code_expired | 422 | 인증 코드 만료 |
-         *     | no_account | 422 | 이 메일로 가입한 계정이 없음 |
+         *     | phone_unverified | 422 | 휴대폰 인증을 확인할 수 없음(토큰이 틀리거나 만료됨) |
+         *     | invite_invalid | 422 | 가입 링크의 코드가 틀림 |
+         *     | no_account | 422 | 이 번호로 가입한 계정이 없음 |
          *     | under_age | 422 | 만 19세 미만 |
-         *     | identity_in_use | 422 | 같은 사람이 다른 계정으로 가입함 |
-         *     | identity_banned | 422 | 이용 제한 |
-         *     | invite_gender_mismatch | 422 | 초대장 성별과 다름 |
+         *     | account_banned | 422 | 이용이 제한된 번호 |
          *     | consent_outdated | 422 | 동의서 버전이 지난 것 |
          *     | sensitive_consent_required | 422 | 민감정보 동의 없이 민감 문항에 답함 |
          *     | invalid_answer | 422 | 선택지에 없는 값 |
          *     | invalid_phone | 422 | 전화번호 형식이 틀리거나 내 번호, 겹친 번호 |
-         *     | region_not_allowed | 422 | 시즌 지역 밖 |
          *     | not_candidate | 422 | 내 후보가 아님 |
          *     | onboarding_incomplete | 422 | 참가 신청 단계가 남음 |
          *     | photo_invalid | 422 | 읽을 수 없는 이미지 |
          *     | file_too_large | 413 | 파일이 큼 |
          *     | rate_limited | 429 | 요청이 잦음 |
-         *     | too_many_attempts | 429 | 코드를 너무 많이 틀림 |
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "identity_required" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_verified" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "invite_used" | "domain_not_allowed" | "invite_invalid" | "invalid_code" | "code_expired" | "no_account" | "under_age" | "identity_in_use" | "identity_banned" | "invite_gender_mismatch" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "region_not_allowed" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "file_too_large" | "rate_limited" | "too_many_attempts";
+        ErrorCode: "invalid_request" | "unauthenticated" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "phone_unverified" | "invite_invalid" | "no_account" | "under_age" | "account_banned" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "file_too_large" | "rate_limited";
         /**
-         * @description 본인 인증 결과의 성별. 매칭 코어의 Male(1), Female(2) 에 대응합니다.
+         * @description 가입할 때 본인이 고른 성별. 매칭 코어의 Male(1), Female(2) 에 대응합니다.
          * @enum {string}
          */
         Gender: "male" | "female";
         /**
-         * @description 가입 경로. IT 업계 재직(회사 메일), 이공계 대학 재학(학교 메일), 초대, 모집 지역 안에서 위치 확인
+         * @description 가입 경로. area 는 모집 지역 안에서 위치를 확인한 사람, invite 는 운영자가 보낸 링크로 온 사람
          * @enum {string}
          */
-        Route: "work" | "school" | "invite" | "area";
+        Route: "area" | "invite";
         /**
-         * @description - recruiting: 모집. 참가 신청, 설문, 초대
+         * @description - recruiting: 모집. 참가 신청과 설문
          *     - browsing: 후보 둘러보기와 관심 보내기(관심 마감까지)
          *     - ranking: 관심 공개 뒤 순위 정하기(순위 마감까지). 순위 마감부터 발표 전까지도 이 값이고 시각으로 구분합니다.
          *     - announced: 발표, 수락, 재매칭, 피드백
@@ -988,11 +856,6 @@ export interface components {
          * @enum {string}
          */
         Phase: "recruiting" | "browsing" | "ranking" | "announced" | "closed";
-        /**
-         * @description 행정표준코드 시군구 5자리
-         * @example 41135
-         */
-        RegionCode: string;
         /** @description 헷갈리는 글자(I, O, 0, 1)를 뺀 10자리 */
         InviteCode: string;
         PhotoRef: {
@@ -1014,7 +877,7 @@ export interface components {
             /** @example 주말엔 집에서 */
             tag: string;
         };
-        /** @description 위치 확인은 클라이언트가 기기 안에서 하고 좌표를 서버로 보내지 않습니다. 원 하나에만 들어도 통과입니다. */
+        /** @description 모집 지역. 가입할 때 현재 위치가 이 안인지 확인합니다. 클라이언트가 기기 안에서 확인하고 좌표를 서버로 보내지 않습니다. 원 하나에만 들어도 통과입니다. */
         RecruitArea: {
             /** @example 구디·가디 */
             name: string;
@@ -1040,20 +903,7 @@ export interface components {
              * @example 8
              */
             candidates_k: number;
-            /**
-             * @description 모집 지역. 있으면 가입할 때 현재 위치가 이 안인지 확인하고, `area` 와 `invite` 경로만 받습니다.
-             *     null 이면 모집 지역을 따로 두지 않습니다.
-             */
-            recruit_area: components["schemas"]["RecruitArea"] | null;
-            /** @description 참가자가 친구를 초대할 수 있는지. false 면 초대장은 운영자만 만듭니다. */
-            invites_open: boolean;
-            /** @description 주로 지내는 곳으로 고를 수 있는 시도 */
-            region_scope: {
-                /** @example 11 */
-                sido_code: string;
-                /** @example 서울특별시 */
-                sido_name: string;
-            }[];
+            recruit_area: components["schemas"]["RecruitArea"];
             schedule: {
                 /**
                  * Format: date-time
@@ -1100,34 +950,6 @@ export interface components {
                 expected_match_pct: number | null;
             };
         };
-        Region: {
-            code: components["schemas"]["RegionCode"];
-            /** @example 경기도 */
-            sido_name: string;
-            /** @example 성남시 분당구 */
-            name: string;
-            /**
-             * @description 후보에게 보이는 이름
-             * @example 분당구
-             */
-            short_name: string;
-        };
-        RegionReach: {
-            origin: components["schemas"]["Region"];
-            levels: {
-                level: components["schemas"]["DistanceLevel"];
-                /** @example 이웃 동네까지 괜찮아요 */
-                label: string;
-                /** @description true 면 시즌 지역 전체(5단계) */
-                all_regions: boolean;
-                regions: components["schemas"]["Region"][];
-            }[];
-        };
-        /**
-         * @description 1 가까운 게 좋아요(같은 구), 2 이웃 동네까지 괜찮아요(맞닿은 구), 3 대중교통으로 짧게(30분),
-         *     4 조금 멀어도 괜찮아요(1시간), 5 멀어도 좋아요(수도권 어디든). 30분과 1시간은 가설 값입니다.
-         */
-        DistanceLevel: number;
         ConsentDocument: {
             kind: components["schemas"]["ConsentKind"];
             /** @example 2026-12 */
@@ -1135,40 +957,45 @@ export interface components {
             title: string;
             /** Format: uri */
             url: string;
-            /** @description terms, privacy 는 필수, sensitive 는 선택(종교 문항에 답할 때만) */
+            /** @description terms, privacy, adult 는 필수, sensitive(종교 문항에 답할 때만)와 retention 은 선택 */
             required: boolean;
         };
-        /** @enum {string} */
-        ConsentKind: "terms" | "privacy" | "sensitive";
-        /** @description intent 가 signup 이면 route 가 필요하고, route 가 invite 면 invite_code 가 필요합니다. */
-        EmailStartRequest: {
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            intent: "signup" | "login";
-            route?: components["schemas"]["Route"];
+        /**
+         * @description - terms: 이용 약관과 참가 규칙
+         *     - privacy: 개인정보 처리(전화번호를 Google Firebase 로 보내 인증하는 것 포함)
+         *     - adult: 만 19세 이상이라는 확인
+         *     - sensitive: 민감정보(종교 문항)
+         *     - retention: 프로필, 사진, 연락처를 시즌이 끝나도 마지막 참가 뒤 1년까지 보관. 없으면 시즌 정리 때 지웁니다.
+         * @enum {string}
+         */
+        ConsentKind: "terms" | "privacy" | "adult" | "sensitive" | "retention";
+        /** @description route 가 invite 면 invite_code 가 필요합니다. */
+        SignUpRequest: {
+            id_token: components["schemas"]["FirebaseIdToken"];
+            client: components["schemas"]["Client"];
+            route: components["schemas"]["Route"];
             invite_code?: components["schemas"]["InviteCode"];
-        };
-        EmailStartResponse: {
-            /** Format: uuid */
-            challenge_id: string;
-            /** Format: date-time */
-            expires_at: string;
             /**
-             * @description 이 시간이 지나야 다시 보낼 수 있습니다
-             * @example 60
+             * Format: date
+             * @description 생년월일. 만 19세 이상인지 계산한 뒤 출생 연도만 저장합니다.
+             * @example 1996-04-12
              */
-            resend_after_seconds: number;
-            /** @description 회사·학교·위치 확인 경로일 때 메일 도메인으로 찾은 소속 */
-            organization?: components["schemas"]["Organization"] | null;
+            birth_date: string;
+            gender: components["schemas"]["Gender"];
+            /** @description 필수 동의(terms, privacy, adult)와, 골랐으면 retention */
+            consents: components["schemas"]["ConsentItem"][];
         };
-        EmailVerifyRequest: {
-            /** Format: uuid */
-            challenge_id: string;
-            code: string;
-            /** @enum {string} */
-            client: "web" | "app";
+        LogInRequest: {
+            id_token: components["schemas"]["FirebaseIdToken"];
+            client: components["schemas"]["Client"];
         };
+        /** @description 문자 코드를 확인한 뒤 Firebase Authentication 이 준 ID 토큰(JWT) */
+        FirebaseIdToken: string;
+        /**
+         * @description web 은 세션 토큰을 쿠키로만, app 은 본문의 session_token 으로 받습니다.
+         * @enum {string}
+         */
+        Client: "web" | "app";
         AuthResult: {
             me: components["schemas"]["Me"];
             /** @description 이번에 계정을 새로 만들었는지 */
@@ -1176,48 +1003,30 @@ export interface components {
             /** @description client 가 app 일 때만. 웹은 쿠키로만 받습니다. */
             session_token?: string;
         };
-        IdentityStartResponse: {
-            /** Format: uuid */
-            verification_id: string;
-            /** @description 본인 인증 제공자 이름(미정) */
-            provider: string;
-            /** @description 제공자 창을 여는 데 필요한 값(제공자마다 다름) */
-            params: {
-                [key: string]: unknown;
-            };
-        };
-        IdentityCompleteRequest: {
-            /** Format: uuid */
-            verification_id: string;
-            /** @description 제공자 창이 돌려준 값. 서버는 이것으로 제공자에게 결과를 다시 조회합니다. */
-            provider_result: {
-                [key: string]: unknown;
-            };
-        };
         ConsentRequest: {
-            items: {
-                kind: components["schemas"]["ConsentKind"];
-                version: string;
-            }[];
+            items: components["schemas"]["ConsentItem"][];
         };
-        Organization: {
-            /** @enum {string} */
-            kind: "company" | "school";
-            name: string;
+        ConsentItem: {
+            kind: components["schemas"]["ConsentKind"];
+            version: string;
         };
         Me: {
             /** Format: uuid */
             id: string;
-            /** Format: email */
-            email: string;
             route: components["schemas"]["Route"];
-            /** @description 소속 인증. S15 '회사 인증 완료' 표시에 씁니다. */
-            organization: components["schemas"]["Organization"] | null;
-            identity: {
-                verified: boolean;
-                gender: components["schemas"]["Gender"] | null;
-                birth_year: number | null;
-            };
+            gender: components["schemas"]["Gender"];
+            birth_year: number;
+            /**
+             * Format: email
+             * @description 단계 알림을 받을 주소. 참가를 확정할 때는 있어야 합니다. 본인 주소인지 확인하지 않습니다.
+             */
+            email: string | null;
+            /**
+             * @description 알림 메일의 도메인. '같은 회사 빼기'에 씁니다. gmail.com 처럼 누구나 쓰는 도메인이거나 메일이 없으면 null 입니다.
+             *     확인한 소속이 아니므로 화면에서 회사 인증처럼 보이게 쓰지 않습니다.
+             * @example example.co.kr
+             */
+            company_domain: string | null;
             /** @description 지금 유효한 동의 */
             consents: {
                 kind: components["schemas"]["ConsentKind"];
@@ -1231,6 +1040,8 @@ export interface components {
             created_at: string;
         };
         MePatch: {
+            /** Format: email */
+            email?: string;
             notify_email?: boolean;
         };
         /** @description 본인이 입력한 키(cm). 첫 후보 목록부터 표시합니다. */
@@ -1277,7 +1088,7 @@ export interface components {
         /**
          * @description - onboarding: 참가 신청 중
          *     - ready: 참가 확정
-         *     - waitlisted: 좌석 1:1 추첨에서 빠짐(다음 시즌 우선권)
+         *     - waitlisted: 좌석 1:1 추첨에서 빠짐. 이 사람들에게만 다음 시즌 우선권을 줍니다
          *     - cancelled: 본인이 취소
          *     - removed: 신고 처리로 제외
          * @enum {string}
@@ -1285,9 +1096,10 @@ export interface components {
         EntryStatus: "onboarding" | "ready" | "waitlisted" | "cancelled" | "removed";
         /**
          * @description 참가 확정에 필요한 단계. 제외 목록과 만나고 싶었던 사람은 선택이라 넣지 않습니다.
+         *     consents 는 약관이 바뀌어 다시 동의해야 할 때만 남습니다. email 은 알림을 받을 주소입니다.
          * @enum {string}
          */
-        OnboardingStep: "identity" | "consents" | "age" | "location" | "survey" | "photos" | "profile" | "contact";
+        OnboardingStep: "consents" | "age" | "survey" | "photos" | "profile" | "contact" | "email";
         Entry: {
             season_id: number;
             status: components["schemas"]["EntryStatus"];
@@ -1296,10 +1108,6 @@ export interface components {
             age: {
                 birth_year_min: number | null;
                 birth_year_max: number | null;
-            };
-            location: {
-                region: components["schemas"]["Region"] | null;
-                distance_level: components["schemas"]["DistanceLevel"] | null;
             };
             exclude_same_org: boolean;
             rematch_opt_in: boolean;
@@ -1331,8 +1139,6 @@ export interface components {
         EntryPatch: {
             birth_year_min?: number | null;
             birth_year_max?: number | null;
-            region_code?: components["schemas"]["RegionCode"];
-            distance_level?: components["schemas"]["DistanceLevel"];
             exclude_same_org?: boolean;
             rematch_opt_in?: boolean;
         };
@@ -1399,11 +1205,6 @@ export interface components {
             height_cm: components["schemas"]["HeightCm"];
             body_type: components["schemas"]["BodyType"];
             birth_year: number;
-            /**
-             * @description 시군구 이름만. 거리 숫자는 보여 주지 않습니다.
-             * @example 분당구
-             */
-            region_name: string;
             headline: string | null;
             cover_photo: components["schemas"]["PhotoRef"];
             viewed: boolean;
@@ -1459,7 +1260,7 @@ export interface components {
          *     - waiting_partner: 나는 수락했고 마감 전(상대 응답은 알려 주지 않음)
          *     - connected: 연락처가 열림. 상호 호감 쌍(S12b)이거나 둘 다 수락(S12)
          *     - not_connected: 이어지지 않음(S13). 재매칭 대상이면 rematch 에 일정이 있음
-         *     - unmatched: 이번 시즌 짝이 없음(S13). 다음 시즌 우선권
+         *     - unmatched: 이번 시즌 짝이 없음(S13)
          * @enum {string}
          */
         MatchStatus: "waiting" | "respond" | "waiting_partner" | "connected" | "not_connected" | "unmatched";
@@ -1509,7 +1310,6 @@ export interface components {
             height_cm: components["schemas"]["HeightCm"];
             body_type: components["schemas"]["BodyType"];
             birth_year: number;
-            region_name: string;
             headline: string | null;
             intro: string;
             photos: components["schemas"]["PhotoRef"][];
@@ -1537,38 +1337,9 @@ export interface components {
             value?: number | null;
             text?: string | null;
         };
-        Invite: {
-            code: components["schemas"]["InviteCode"];
-            /**
-             * Format: uri
-             * @description 복사할 초대 링크
-             */
-            url: string;
-            gender: components["schemas"]["Gender"];
-            /**
-             * @description claimed 는 가입함, redeemed 는 본인 인증까지 마침
-             * @enum {string}
-             */
-            status: "open" | "claimed" | "redeemed" | "revoked";
-            /** Format: date-time */
-            created_at: string;
-        };
-        InviteOverview: {
-            /** @description 지금 부족한 성별. 균형이면 null */
-            shortage_gender: components["schemas"]["Gender"] | null;
-            quotas: {
-                gender: components["schemas"]["Gender"];
-                /** @example 3 */
-                limit: number;
-                remaining: number;
-            }[];
-            invites: components["schemas"]["Invite"][];
-            /** @description 내 초대장으로 본인 인증까지 마친 사람 수 */
-            invited_count: number;
-        };
         InvitePublic: {
+            /** @description 모집이 끝났거나 코드를 바꿨으면 false */
             valid: boolean;
-            gender: components["schemas"]["Gender"];
             season: {
                 id: number;
                 name: string;
@@ -1623,7 +1394,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description 이 단계를 할 수 없는 상태 (identity_required, consent_required, not_participant) */
+        /** @description 이 단계를 할 수 없는 상태 (consent_required, not_participant) */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -1668,7 +1439,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description 너무 자주 요청함 (rate_limited, too_many_attempts) */
+        /** @description 너무 자주 요청함 (rate_limited) */
         TooManyRequests: {
             headers: {
                 "Retry-After"?: number;
@@ -1685,7 +1456,6 @@ export interface components {
         MatchId: number;
         PhotoId: string;
         QuestionKey: string;
-        RegionCode: components["schemas"]["RegionCode"];
         InviteCode: components["schemas"]["InviteCode"];
     };
     requestBodies: never;
@@ -1710,52 +1480,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Season"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listRegions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 시군구 목록 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        regions: components["schemas"]["Region"][];
-                    };
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getRegionReach: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                region_code: components["parameters"]["RegionCode"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 단계별 시군구 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegionReach"];
                 };
             };
             404: components["responses"]["NotFound"];
@@ -1794,7 +1518,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 초대장 상태 */
+            /** @description 링크 상태 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1806,7 +1530,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    startEmailChallenge: {
+    signUp: {
         parameters: {
             query?: never;
             header?: never;
@@ -1815,25 +1539,28 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailStartRequest"];
+                "application/json": components["schemas"]["SignUpRequest"];
             };
         };
         responses: {
-            /** @description 메일을 보냈습니다 */
-            202: {
+            /** @description 가입하고 로그인됨 */
+            200: {
                 headers: {
+                    /** @description `client: web` 일 때 `__session=...; HttpOnly; Secure; SameSite=Lax; Path=/` */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailStartResponse"];
+                    "application/json": components["schemas"]["AuthResult"];
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };
-    verifyEmailChallenge: {
+    logIn: {
         parameters: {
             query?: never;
             header?: never;
@@ -1842,14 +1569,14 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailVerifyRequest"];
+                "application/json": components["schemas"]["LogInRequest"];
             };
         };
         responses: {
             /** @description 로그인됨 */
             200: {
                 headers: {
-                    /** @description `client: web` 일 때 `fm_session=...; HttpOnly; Secure; SameSite=Lax; Path=/` */
+                    /** @description `client: web` 일 때 `__session=...; HttpOnly; Secure; SameSite=Lax; Path=/` */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -1881,54 +1608,6 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
-    startIdentityVerification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 제공자 호출 값 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityStartResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    completeIdentityVerification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityCompleteRequest"];
-            };
-        };
-        responses: {
-            /** @description 인증 완료 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["Unprocessable"];
-        };
-    };
     agreeConsents: {
         parameters: {
             query?: never;
@@ -1955,11 +1634,13 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
-    withdrawSensitiveConsent: {
+    withdrawConsent: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                kind: "sensitive" | "retention";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1972,6 +1653,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     getMe: {
@@ -2036,6 +1718,7 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -2497,7 +2180,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description 같은 회사(학교) 사람 모두 제외. 바꾸기는 PATCH entry. */
+                        /** @description 알림 메일의 회사 도메인(`Me.company_domain`)이 같은 사람 모두 제외. 바꾸기는 PATCH entry. */
                         exclude_same_org: boolean;
                         items: components["schemas"]["Exclusion"][];
                     };
@@ -2950,84 +2633,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getInviteOverview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                season_id: components["parameters"]["SeasonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 초대 현황 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteOverview"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    createInvite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                season_id: components["parameters"]["SeasonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    gender: components["schemas"]["Gender"];
-                };
-            };
-        };
-        responses: {
-            /** @description 만든 초대장 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invite"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    revokeInvite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                season_id: components["parameters"]["SeasonId"];
-                code: components["parameters"]["InviteCode"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 거둠 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];

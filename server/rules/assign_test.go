@@ -14,8 +14,7 @@ import (
 func ent(id string, g rules.Gender) rules.Entrant {
 	return rules.Entrant{
 		UserID: id, Gender: g, BirthYear: 1995,
-		PhoneHMAC: []byte("ph-" + id), CIHMAC: []byte("ci-" + id),
-		RegionCode: "41135", DistanceLevel: 5,
+		PhoneHMAC: []byte("ph-" + id),
 	}
 }
 
@@ -54,10 +53,6 @@ func TestBuildParticipantsBasics(t *testing.T) {
 	if age.Value != 1995 || len(age.Accept) != 0 {
 		t.Fatalf("나이대를 안 정하면 Accept 가 비어야 합니다: %+v", age)
 	}
-	region := m.Conditions[rules.KeyRegion]
-	if region.Value != 41135 || len(region.Accept) != 0 {
-		t.Fatalf("거리 5단계는 Accept 가 비어야 합니다: %+v", region)
-	}
 	if len(m.Excluded) != 0 || len(m.Crushes) != 0 {
 		t.Fatalf("제외·호감이 없어야 합니다: %+v", m)
 	}
@@ -81,17 +76,6 @@ func TestBuildParticipantsAgeRange(t *testing.T) {
 	}
 }
 
-func TestBuildParticipantsRegionReach(t *testing.T) {
-	e := ent("m1", rules.Male)
-	e.DistanceLevel = 2
-	e.Reach = []string{"41135", "41131", "41135", "11680"}
-	got := build(t, e)["m1"].Conditions[rules.KeyRegion]
-	want := []matchcore.Range{rng(11680, 11680), rng(41131, 41131), rng(41135, 41135)}
-	if got.Value != 41135 || !slices.Equal(got.Accept, want) {
-		t.Fatalf("got %+v, 기대 Accept %v (오름차순, 중복 없이)", got, want)
-	}
-}
-
 func TestBuildParticipantsSurveyConditions(t *testing.T) {
 	e := ent("m1", rules.Male)
 	e.Conditions = []rules.ConditionAnswer{
@@ -105,8 +89,8 @@ func TestBuildParticipantsSurveyConditions(t *testing.T) {
 	if s, ok := c["smoking"]; !ok || s.Value != 1 || len(s.Accept) != 0 {
 		t.Fatalf("스위치를 끈 문항도 답은 넣어야 합니다: %+v %v", s, ok)
 	}
-	if len(c) != 4 {
-		t.Fatalf("birth_year, region, 문항 2개: %v", c)
+	if len(c) != 3 {
+		t.Fatalf("birth_year, 문항 2개: %v", c)
 	}
 }
 
@@ -114,25 +98,22 @@ func TestBuildParticipantsExcluded(t *testing.T) {
 	m1, m2, w1, w2, w3, w4 := ent("m1", rules.Male), ent("m2", rules.Male), ent("w1", rules.Female), ent("w2", rules.Female), ent("w3", rules.Female), ent("w4", rules.Female)
 	// ① 전화번호: w2, 참가하지 않은 번호, 내 번호
 	m1.ExcludedPhones = [][]byte{[]byte("ph-w2"), []byte("ph-nobody"), []byte("ph-m1")}
-	// ② 같은 소속: m1 과 w3 은 소속 7. w4 는 소속 없음(0), m2 도 소속 없음
-	m1.OrgID, w3.OrgID = 7, 7
+	// ② 같은 회사: m1 과 w3 은 도메인이 같음. m2 와 w4 는 회사 도메인이 없음
+	m1.CompanyDomain, w3.CompanyDomain = "example.co.kr", "example.co.kr"
 	m1.ExcludeSameOrg = true
 	m2.ExcludeSameOrg = true
-	// ③ 초대: w1 은 m1 이 초대함, w4 는 참가하지 않은 사람이 초대함
-	w1.InvitedBy = "m1"
-	w4.InvitedBy = "someone-else"
-	// ④ 차단: m2 가 w2 를 차단, 참가하지 않은 사람도 차단
-	m2.BlockedCIs = [][]byte{[]byte("ci-w2"), []byte("ci-ghost")}
+	// ③ 차단: m2 가 w2 를 차단, 참가하지 않은 사람도 차단
+	m2.BlockedPhones = [][]byte{[]byte("ph-w2"), []byte("ph-ghost")}
 	// 같은 사람을 두 경로로: m1 이 w3 을 번호로도 제외
 	m1.ExcludedPhones = append(m1.ExcludedPhones, []byte("ph-w3"))
 
 	ps := build(t, m1, m2, w1, w2, w3, w4)
 	want := map[matchcore.ID][]matchcore.ID{
 		"m1": {"w2", "w3"}, // 오름차순, 중복 없이, 자기 자신 빼고
-		"m2": {"w2"},       // 소속 없음(0)끼리는 같은 소속이 아님
-		"w1": {"m1"},
+		"m2": {"w2"},       // 회사 도메인이 없는 사람끼리는 같은 회사가 아님
+		"w1": nil,
 		"w2": nil,
-		"w3": nil, // 같은 소속이어도 본인이 스위치를 안 켰으면 넣지 않음(m1 쪽에서 막힘)
+		"w3": nil, // 같은 회사여도 본인이 스위치를 안 켰으면 넣지 않음(m1 쪽에서 막힘)
 		"w4": nil,
 	}
 	for id, w := range want {
@@ -142,7 +123,7 @@ func TestBuildParticipantsExcluded(t *testing.T) {
 		}
 	}
 	// 매칭 코어에서 실제로 막히는지
-	if matchcore.Compatible(ps["m1"], ps["w2"]) || matchcore.Compatible(ps["w3"], ps["m1"]) || matchcore.Compatible(ps["w1"], ps["m1"]) || matchcore.Compatible(ps["m2"], ps["w2"]) {
+	if matchcore.Compatible(ps["m1"], ps["w2"]) || matchcore.Compatible(ps["w3"], ps["m1"]) || matchcore.Compatible(ps["m2"], ps["w2"]) {
 		t.Fatal("제외한 쌍은 Compatible 이 false 여야 합니다")
 	}
 	if !matchcore.Compatible(ps["m2"], ps["w4"]) {
@@ -170,19 +151,6 @@ func TestBuildParticipantsCompatibleEndToEnd(t *testing.T) {
 	}
 
 	m, w = ent("m", rules.Male), ent("w", rules.Female)
-	m.RegionCode, w.RegionCode = "11680", "41135"
-	w.DistanceLevel, w.Reach = 1, []string{"41135"}
-	ps = build(t, m, w)
-	if matchcore.Compatible(ps["m"], ps["w"]) {
-		t.Fatal("w 가 같은 구(1단계)만 원하면 강남구(11680)의 m 은 걸러져야 합니다")
-	}
-	w.DistanceLevel, w.Reach = 3, []string{"41135", "11680"}
-	ps = build(t, m, w)
-	if !matchcore.Compatible(ps["m"], ps["w"]) {
-		t.Fatal("갈 수 있는 시군구에 있으면 통과해야 합니다")
-	}
-
-	m, w = ent("m", rules.Male), ent("w", rules.Female)
 	w.Conditions = []rules.ConditionAnswer{{Key: "smoking", Value: 1, Accept: []int{1}}}
 	ps = build(t, m, w)
 	if matchcore.Compatible(ps["m"], ps["w"]) {
@@ -194,28 +162,14 @@ func TestBuildParticipantsErrors(t *testing.T) {
 	cases := map[string]func() []rules.Entrant{
 		"같은 사람 두 번": func() []rules.Entrant { return []rules.Entrant{ent("a", rules.Male), ent("a", rules.Male)} },
 		"성별":        func() []rules.Entrant { e := ent("a", "other"); return []rules.Entrant{e} },
-		"시군구 4자리":   func() []rules.Entrant { e := ent("a", rules.Male); e.RegionCode = "4113"; return []rules.Entrant{e} },
-		"시군구 글자":    func() []rules.Entrant { e := ent("a", rules.Male); e.RegionCode = "4113x"; return []rules.Entrant{e} },
-		"거리 0":      func() []rules.Entrant { e := ent("a", rules.Male); e.DistanceLevel = 0; return []rules.Entrant{e} },
-		"거리 6":      func() []rules.Entrant { e := ent("a", rules.Male); e.DistanceLevel = 6; return []rules.Entrant{e} },
-		"거리 2 인데 Reach 없음": func() []rules.Entrant {
-			e := ent("a", rules.Male)
-			e.DistanceLevel = 2
-			return []rules.Entrant{e}
-		},
-		"Reach 코드가 틀림": func() []rules.Entrant {
-			e := ent("a", rules.Male)
-			e.DistanceLevel, e.Reach = 1, []string{"41135", "x"}
-			return []rules.Entrant{e}
+		"같은 번호 두 번": func() []rules.Entrant {
+			a, b := ent("a", rules.Male), ent("b", rules.Male)
+			b.PhoneHMAC = a.PhoneHMAC
+			return []rules.Entrant{a, b}
 		},
 		"예약 key birth_year": func() []rules.Entrant {
 			e := ent("a", rules.Male)
 			e.Conditions = []rules.ConditionAnswer{{Key: "birth_year", Value: 1}}
-			return []rules.Entrant{e}
-		},
-		"예약 key region": func() []rules.Entrant {
-			e := ent("a", rules.Male)
-			e.Conditions = []rules.ConditionAnswer{{Key: "region", Value: 1}}
 			return []rules.Entrant{e}
 		},
 	}

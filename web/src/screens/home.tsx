@@ -8,9 +8,7 @@ import {
   Eyebrow,
   Fine,
   HeadRow,
-  HelpButton,
   InkBadge,
-  Lead,
   ListRow,
   PolaroidStack,
   Screen,
@@ -67,7 +65,6 @@ export function homeCopy(state: HomeState, d: HomeDates): CardCopy {
         badge: d.dday ? `모집 마감 ${d.dday}` : undefined,
         title: '참가 신청을\n마쳤어요',
         lead: `모집이 끝나면 후보를 보여 드려요. 그 전엔 할 일이 없어요.`,
-        action: state.canInvite ? '친구 초대하기' : undefined,
       }
     case 'preparing':
       return state.after === 'recruit'
@@ -115,22 +112,21 @@ export function homeCopy(state: HomeState, d: HomeDates): CardCopy {
 
 export function HomeScreen(p: {
   seasonName: string
-  userName: string
+  /** 소개를 쓰기 전이면 null */
+  userName: string | null
   state: HomeState
   dates: HomeDates
   /** 오른쪽 아래 일정 줄의 값. 예: '발표 1월 3일 (일)' */
   scheduleNote: string
-  /** 참가자 초대를 연 시즌인지(초대 탭) */
-  invitesOpen: boolean
   onAction: () => void
   onSchedule: () => void
   onTab: (t: Tab) => void
 }) {
   const c = homeCopy(p.state, p.dates)
   return (
-    <Screen tabs={<TabBar active="home" invites={p.invitesOpen} onSelect={p.onTab} />}>
+    <Screen tabs={<TabBar active="home" onSelect={p.onTab} />}>
       <Body top={8} x={16} gap={12} bottom={8}>
-        <HeadRow left={<Eyebrow>{p.seasonName}</Eyebrow>} right={<span style={{ fontSize: 14, color: 'var(--color-text-sub)' }}>{p.userName} 님</span>} style={{ padding: '0 8px' }} />
+        <HeadRow left={<Eyebrow>{p.seasonName}</Eyebrow>} right={p.userName && <span style={{ fontSize: 14, color: 'var(--color-text-sub)' }}>{p.userName} 님</span>} style={{ padding: '0 8px' }} />
         <section className={`${x.homeCard} ${c.quiet ? x.quiet : ''}`} aria-live="polite">
           <div style={{ display: 'flex', minHeight: 30 }}>{c.badge && <InkBadge>{c.badge}</InkBadge>}</div>
           <PolaroidStack
@@ -178,70 +174,17 @@ export function ScheduleSheet(p: {
   )
 }
 
-// ─── S07 초대 ───────────────────────────────────────────
-
-export interface InviteTicket {
-  /** '여성' 또는 '남성' */
-  genderLabel: string
-  remaining: number
-}
-
-export function InviteScreen(p: {
-  seasonName: string
-  /** 예: '지금은 여성 참가자가 부족해요.' 균형이면 null */
-  shortageNote: string | null
-  main: InviteTicket
-  other: InviteTicket
-  invitedCount: number
-  onCopy: (which: 'main' | 'other') => void
-  onOther: () => void
-  onInvited: () => void
-  onRules: () => void
-  onTab: (t: Tab) => void
-}) {
-  return (
-    <Screen tabs={<TabBar active="invite" invites onSelect={p.onTab} />}>
-      <Body top={8} gap={24}>
-        <HeadRow left={<Eyebrow>INVITATION</Eyebrow>} right={<HelpButton onClick={p.onRules} />} style={{ marginRight: -10 }} />
-        <Stack gap={12}>
-          <Title>{'친구에게\n초대장을 보내요'}</Title>
-          {p.shortageNote && <Lead>{p.shortageNote}</Lead>}
-        </Stack>
-        <section className={x.ticket} aria-label={`${p.main.genderLabel} 친구 초대장`}>
-          <div className={x.ticketTop}>
-            <Eyebrow color="var(--color-accent-text)">{p.seasonName} · 초대장</Eyebrow>
-            <div className={x.ticketName}>{p.main.genderLabel} 친구 초대</div>
-            <div className={x.ticketNote}>IT 업계나 이공계가 아니어도 참가할 수 있어요.</div>
-          </div>
-          <div className={x.ticketBottom}>
-            <span>남은 초대장 {p.main.remaining}장</span>
-            <button type="button" className={x.copyButton} onClick={() => p.onCopy('main')} disabled={p.main.remaining === 0}>
-              링크 복사
-            </button>
-          </div>
-        </section>
-        <div>
-          <ListRow label={`${p.other.genderLabel} 친구 초대`} value={`${p.other.remaining}장 남음`} onClick={p.onOther} />
-          <ListRow label="내가 초대한 사람" value={`${p.invitedCount}명`} onClick={p.onInvited} plain />
-        </div>
-      </Body>
-    </Screen>
-  )
-}
-
 // ─── S15 내 정보와 데이터 ────────────────────────────────
 
-export type MeItem = 'profile' | 'survey' | 'exclusions' | 'notify' | 'rules' | 'reports' | 'data'
+export type MeItem = 'profile' | 'survey' | 'exclusions' | 'notify' | 'retention' | 'rules' | 'reports' | 'data'
 
 export function MeScreen(p: {
   name: string
-  /** 예: '본인 인증 · 회사 인증 완료' */
-  verifiedNote: string
   photo: Pick<PhotoRef, 'url'> | null
   notifyLabel: string
+  /** 예: '시즌이 끝나면 삭제' */
+  retentionLabel: string
   dataNote: string
-  /** 참가자 초대를 연 시즌인지(초대 탭) */
-  invitesOpen: boolean
   onItem: (item: MeItem) => void
   /** 참가 중이 아니면 없음(참가 취소 줄을 숨김) */
   onCancelEntry?: () => void
@@ -254,18 +197,19 @@ export function MeScreen(p: {
     { id: 'survey', label: '조건 설문 답' },
     { id: 'exclusions', label: '만나지 않을 사람' },
     { id: 'notify', label: '알림', value: p.notifyLabel },
+    { id: 'retention', label: '프로필 보관', value: p.retentionLabel },
     { id: 'rules', label: '매칭 규칙과 근거' },
     { id: 'reports', label: '신고 내역' },
     { id: 'data', label: '내 데이터', value: p.dataNote },
   ]
   return (
-    <Screen tabs={<TabBar active="me" invites={p.invitesOpen} onSelect={p.onTab} />}>
+    <Screen tabs={<TabBar active="me" onSelect={p.onTab} />}>
       <Body top={28} gap={20}>
         <div className={x.meHead}>
           <Avatar photo={p.photo} tone={4} />
           <Stack gap={2}>
             <div className={x.meName}>{p.name}</div>
-            <Fine>{p.verifiedNote}</Fine>
+            <Fine>휴대폰 인증 완료</Fine>
           </Stack>
         </div>
         <div>
@@ -298,7 +242,7 @@ export function MeScreen(p: {
   )
 }
 
-// ─── 목록 시트(시안 없음): 내가 초대한 사람, 신고 내역 ─────────────
+// ─── 목록 시트(시안 없음): 신고 내역 ─────────────
 
 export interface ListSheetItem {
   id: string

@@ -2,17 +2,16 @@ import type { Entry, MyMatch, OnboardingStep, Season } from '../api/types'
 
 /**
  * 필수 온보딩 단계의 화면 순서.
- * S02c(동의 → 휴대폰 본인 인증) → S03 나이대 → S03b 거리 → 설문 → S04 사진 → S04b 소개 → 연락처
+ * 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 알림 메일
  */
 export const ONBOARDING_ORDER: readonly OnboardingStep[] = [
   'consents',
-  'identity',
   'age',
-  'location',
   'survey',
   'photos',
   'profile',
   'contact',
+  'email',
 ]
 
 /**
@@ -32,8 +31,8 @@ export type HomeState =
   | { kind: 'missed' }
   /** 참가 신청 중. next 단계 화면으로 이어서 */
   | { kind: 'onboarding'; next: OnboardingStep | 'extras'; recruitEndsAt: string }
-  /** 참가 확정, 모집 중. 홈에 모집 마감과, 초대를 연 시즌이면 초대 */
-  | { kind: 'recruiting'; recruitEndsAt: string; canInvite: boolean }
+  /** 참가 확정, 모집 중. 홈에 모집 마감 */
+  | { kind: 'recruiting'; recruitEndsAt: string }
   /** 마감 시각은 지났는데 서버가 다음 단계로 넘기기 전(배치 작업 중) */
   | { kind: 'preparing'; after: 'recruit' | 'interest' }
   /** 후보 둘러보기와 관심 보내기 */
@@ -103,7 +102,7 @@ export function homeState(season: Season, entry: Entry | null, now: Date): HomeS
       return { kind: 'result' }
     case 'recruiting':
       return recruitOpen
-        ? { kind: 'recruiting', recruitEndsAt: schedule.recruit_ends_at, canInvite: season.invites_open }
+        ? { kind: 'recruiting', recruitEndsAt: schedule.recruit_ends_at }
         : { kind: 'preparing', after: 'recruit' }
     case 'browsing':
       if (progress === null || progress.candidates === 0) return waiting

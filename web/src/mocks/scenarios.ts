@@ -30,8 +30,6 @@ export interface StoredEntry {
   birth_year_max: number | null
   /** S03 나이대를 저장한 적이 있는지('제한 없음' 포함). 서버의 entries.age_set_at */
   age_set: boolean
-  region_code: string | null
-  distance_level: number | null
   exclude_same_org: boolean
   rematch_opt_in: boolean
 }
@@ -39,7 +37,7 @@ export interface StoredEntry {
 export interface ScenarioSeed {
   label: string
   signedIn: boolean
-  /** 이 메일로 로그인할 수 있는 계정이 있는지 */
+  /** MOCK_PHONE 으로 로그인할 수 있는 계정이 있는지 */
   hasAccount: boolean
   season: Season
   me: Me
@@ -54,22 +52,23 @@ export interface ScenarioSeed {
   match: MyMatch
 }
 
-export const MOCK_EMAIL = 'doyun@example.com'
-/** 목 서버의 메일 인증 코드. 어느 메일로 보내도 이 코드가 맞습니다. */
-export const MOCK_CODE = '123456'
+/** 예시 계정의 휴대폰 번호. 실제로 쓰지 않는 번호입니다. */
+export const MOCK_PHONE = '01000000000'
 
 const AGREED_AT = '2026-12-01T10:00:00+09:00'
 
 function me(over: Partial<Me> = {}): Me {
   return {
     id: '00000000-0000-4000-8000-000000000001',
-    email: MOCK_EMAIL,
-    route: 'work',
-    organization: { kind: 'company', name: '예시 주식회사' },
-    identity: { verified: true, gender: 'male', birth_year: 1995 },
+    route: 'area',
+    gender: 'male',
+    birth_year: 1995,
+    email: 'doyun@example.com',
+    company_domain: 'example.com',
     consents: [
       { kind: 'terms', version: '2026-12-01', agreed_at: AGREED_AT },
       { kind: 'privacy', version: '2026-12-01', agreed_at: AGREED_AT },
+      { kind: 'adult', version: '2026-12-01', agreed_at: AGREED_AT },
       { kind: 'sensitive', version: '2026-12-01', agreed_at: AGREED_AT },
     ],
     notify_email: true,
@@ -85,8 +84,6 @@ function entry(over: Partial<StoredEntry> = {}): StoredEntry {
     birth_year_min: 1993,
     birth_year_max: 1999,
     age_set: true,
-    region_code: '41135',
-    distance_level: 3,
     exclude_same_org: true,
     rematch_opt_in: true,
     ...over,
@@ -145,7 +142,7 @@ export const SCENARIOS = {
       ready('recruiting', now, {
         signedIn: false,
         hasAccount: false,
-        me: me({ identity: { verified: false, gender: null, birth_year: null }, consents: [] }),
+        me: me({ email: null, company_domain: null, consents: [] }),
         profile: null,
         contact: null,
         photos: [],
@@ -161,6 +158,7 @@ export const SCENARIOS = {
     label: '참가 신청 중(설문 3문항까지)',
     seed: (now: Date) =>
       ready('recruiting', now, {
+        me: me({ email: null, company_domain: null }),
         profile: null,
         contact: null,
         photos: [],
@@ -168,14 +166,11 @@ export const SCENARIOS = {
         answers: Object.fromEntries(Object.entries(allAnswers()).slice(0, 3)),
       }),
   },
-  recruiting: { label: '참가 확정, 모집 중', seed: (now: Date) => ready('recruiting', now) },
-  inviting: {
-    label: '참가 확정, 모집 중(참가자 초대를 연 시즌)',
-    seed: (now: Date) => {
-      const base = ready('recruiting', now)
-      return { ...base, season: { ...base.season, recruit_area: null, invites_open: true } }
-    },
+  newseason: {
+    label: '가입한 사람, 이번 시즌은 아직 신청 전',
+    seed: (now: Date) => ready('recruiting', now, { entry: null, answers: {} }),
   },
+  recruiting: { label: '참가 확정, 모집 중', seed: (now: Date) => ready('recruiting', now) },
   browsing: {
     label: '후보 둘러보기',
     seed: (now: Date) =>

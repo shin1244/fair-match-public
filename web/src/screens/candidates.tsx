@@ -86,8 +86,8 @@ export function CandidatesScreen(p: {
 
 // ─── S08b 규칙(시트) ────────────────────────────────────
 
-/** 규칙 시트의 문장. 숫자와 날짜가 정해지면 값만 바꿉니다. 초대 규칙은 참가자 초대를 연 시즌에만 넣습니다. */
-export function rulesText(interestEnds: string, invitesOpen: boolean): string[] {
+/** 규칙 시트의 문장. 숫자와 날짜가 정해지면 값만 바꿉니다. */
+export function rulesText(interestEnds: string): string[] {
   return [
     '나에게 보이는 후보도 같은 기간에 내 프로필을 봐요.',
     '후보가 보이는 순서는 사람마다 무작위예요.',
@@ -95,20 +95,19 @@ export function rulesText(interestEnds: string, invitesOpen: boolean): string[] 
     '서로 순위에 넣은 사람끼리만 매칭해요. 서로 1순위라면 반드시 짝이 돼요.',
     '서로 지금 짝보다 더 원하는 두 사람이 따로 남지 않는 조합 중, 전체 순위 합이 가장 작은 조합을 골라요.',
     '합이 같으면 각 쌍의 두 순위 중 큰 숫자를 더해 합이 작은 조합을 골라요. 그래도 같으면 추첨해요.',
-    '나이대와 거리, 설문 조건은 서로 모두 맞아야 후보가 돼요. 궁합 점수는 매기지 않아요.',
+    '나이대와 설문 조건은 서로 모두 맞아야 후보가 돼요. 궁합 점수는 매기지 않아요.',
     '결과는 모두에게 같은 시각에 발표해요.',
     '사진은 미리 검수하지 않아요. 어긋난 사진은 신고로 처리해요.',
-    ...(invitesOpen ? ['나를 초대한 사람, 내가 초대한 사람과는 매칭되지 않아요.'] : []),
     `관심은 후보 중 한 분에게만 보낼 수 있어요. ${interestEnds} 뒤에 그분에게만 보여요.`,
     '이 데모는 가상 참가자로 진행해요. 실제 개인정보는 입력하지 마세요.',
   ]
 }
 
-export function RulesSheet(p: { open: boolean; interestEnds: string; invitesOpen: boolean; onClose: () => void; onMore: () => void }) {
+export function RulesSheet(p: { open: boolean; interestEnds: string; onClose: () => void; onMore: () => void }) {
   return (
     <Sheet open={p.open} title="이번 시즌 규칙" onClose={p.onClose}>
       <ol className={x.rules}>
-        {rulesText(p.interestEnds, p.invitesOpen).map((r, i) => (
+        {rulesText(p.interestEnds).map((r, i) => (
           <li key={i}>
             <span className={x.ruleNo}>{String(i + 1).padStart(2, '0')}</span>
             <span>{r}</span>
@@ -199,7 +198,7 @@ export function CandidateScreen(p: {
   const c = p.candidate
   const photos = c.photos.length > 0 ? c.photos : [c.cover_photo]
   const photo = photos[p.photoIndex % photos.length]
-  const meta = [String(c.birth_year), c.region_name, c.headline, `사진 ${(p.photoIndex % photos.length) + 1} / ${photos.length}`]
+  const meta = [String(c.birth_year), c.headline, `사진 ${(p.photoIndex % photos.length) + 1} / ${photos.length}`]
     .filter(Boolean)
     .join(' · ')
   return (

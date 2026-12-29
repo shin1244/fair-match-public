@@ -3,15 +3,12 @@ export type {
   CandidateDetail,
   CandidateSummary,
   CommonAnswer,
+  ConsentKind,
   Contact,
+  Gender,
   Photo,
   PhotoRef,
-  Region,
-  Route,
   SurveyAnswerInput,
   SurveyQuestion,
 } from '../api/types'
 export type { HomeState } from '../logic/home'
-
-/** 소속 인증 종류(Me.organization.kind) */
-export type OrganizationKind = 'company' | 'school'

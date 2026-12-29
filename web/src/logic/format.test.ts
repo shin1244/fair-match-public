@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Season } from '../api/types'
+import { RECRUIT_AREA } from '../mocks/fixtures'
 import {
   birthYearsLabel,
   candidatesNote,
@@ -11,7 +12,6 @@ import {
   particle,
   scheduleItems,
   statsNote,
-  verifiedNote,
 } from './format'
 
 const season: Season = {
@@ -19,9 +19,7 @@ const season: Season = {
   name: 'SEASON 01',
   phase: 'browsing',
   candidates_k: 8,
-  recruit_area: null,
-  invites_open: true,
-  region_scope: [],
+  recruit_area: RECRUIT_AREA,
   schedule: {
     recruit_ends_at: '2026-12-27T21:00:00+09:00',
     interest_ends_at: '2026-12-30T21:00:00+09:00',
@@ -43,7 +41,7 @@ describe('홈 날짜', () => {
     expect(d.announce).toBe('1월 3일 (일) 오후 8시')
   })
   it('모집 중이면 모집 마감까지, 기다리는 상태면 없음', () => {
-    expect(homeDates(season, { kind: 'recruiting', recruitEndsAt: '', canInvite: true }, kst('2026-12-27T09:00:00')).dday).toBe('D-day')
+    expect(homeDates(season, { kind: 'recruiting', recruitEndsAt: '' }, kst('2026-12-27T09:00:00')).dday).toBe('D-day')
     expect(homeDates(season, { kind: 'waiting_announce', announceAt: '' }, kst('2026-12-28T09:00:00')).dday).toBeNull()
   })
 })
@@ -78,11 +76,6 @@ describe('글 만들기', () => {
     expect(contactText({ kind: 'kakao', value: 'demo_user_02' })).toBe('카카오톡 demo_user_02')
     expect(contactText({ kind: 'instagram', value: '@seo' })).toBe('인스타그램 @seo')
     expect(contactText({ kind: 'other', value: '라인 seo' })).toBe('라인 seo')
-  })
-  it('인증 표시', () => {
-    expect(verifiedNote({ identity: { verified: true, gender: 'male', birth_year: 1995 }, organization: { kind: 'company', name: 'x' } })).toBe('본인 인증 · 회사 인증 완료')
-    expect(verifiedNote({ identity: { verified: true, gender: 'male', birth_year: 1995 }, organization: null })).toBe('본인 인증 완료')
-    expect(verifiedNote({ identity: { verified: false, gender: null, birth_year: null }, organization: null })).toBe('인증 전')
   })
   it('받침에 맞는 조사', () => {
     expect(particle('이름', '을', '를')).toBe('을')

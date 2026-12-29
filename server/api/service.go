@@ -5,7 +5,7 @@ import "context"
 // Caller 는 로그인한 요청의 주인이다. 인증 미들웨어가 Service.Authenticate 로 만든다.
 type Caller struct {
 	UserID string
-	// SessionToken 은 이 요청에 쓴 세션 토큰 원문이다. 로그아웃할 때 그 세션만 끝내는 데 쓴다.
+	// SessionToken 은 이 요청에 쓴 세션 토큰 원문이다.
 	SessionToken string
 	// ViaCookie 는 웹 쿠키로 인증했는지다(앱 Bearer 면 false).
 	ViaCookie bool
@@ -21,27 +21,23 @@ type Caller struct {
 // 오류는 *apierr.Error 로 돌려준다. 그 밖의 오류는 500 internal 로 나가고 원인은 로그에만 남는다.
 // 응답 구조체의 required 슬라이스는 nil 이 아니라 빈 슬라이스여야 한다.
 type Service interface {
-	// Authenticate 는 세션 토큰 원문으로 사용자를 찾는다. 없거나 끝난 세션이면
-	// apierr.Unauthenticated. viaCookie 는 Caller 에 그대로 담는다.
+	// Authenticate 는 세션 토큰(Firebase 세션 쿠키)을 확인하고 uid 로 회원을 찾는다. 틀리거나 끝난 세션,
+	// 회원이 아닌 uid 면 apierr.Unauthenticated. viaCookie 는 Caller 에 그대로 담는다.
 	Authenticate(ctx context.Context, token string, viaCookie bool) (Caller, error)
 
 	// ─── 시즌과 공개 자료 (로그인 없이) ───
 	GetCurrentSeason(ctx context.Context) (*Season, error)
-	ListRegions(ctx context.Context) (*RegionList, error)
-	GetRegionReach(ctx context.Context, regionCode string) (*RegionReach, error)
 	ListCurrentConsents(ctx context.Context) (*ConsentList, error)
 	GetInvite(ctx context.Context, code string) (*InvitePublic, error)
 
 	// ─── 인증 ───
-	StartEmailChallenge(ctx context.Context, in EmailStartRequest) (*EmailStartResponse, error)
-	// VerifyEmailChallenge 는 AuthResult.SessionToken 과 SessionExpiresAt 을 항상 채운다.
+	// SignUp 과 LogIn 은 Firebase ID 토큰을 확인하고 AuthResult.SessionToken 과 SessionExpiresAt 을 항상 채운다.
 	// client 가 web 이면 HTTP 층이 토큰을 쿠키로 옮기고 본문에서 지운다.
-	VerifyEmailChallenge(ctx context.Context, in EmailVerifyRequest) (*AuthResult, error)
+	SignUp(ctx context.Context, in SignUpRequest) (*AuthResult, error)
+	LogIn(ctx context.Context, in LogInRequest) (*AuthResult, error)
 	Logout(ctx context.Context, c Caller) error
-	StartIdentityVerification(ctx context.Context, c Caller) (*IdentityStartResponse, error)
-	CompleteIdentityVerification(ctx context.Context, c Caller, in IdentityCompleteRequest) (*Me, error)
 	AgreeConsents(ctx context.Context, c Caller, in ConsentRequest) (*Me, error)
-	WithdrawSensitiveConsent(ctx context.Context, c Caller) error
+	WithdrawConsent(ctx context.Context, c Caller, kind string) error
 
 	// ─── 계정, 프로필, 사진 ───
 	GetMe(ctx context.Context, c Caller) (*Me, error)
@@ -89,11 +85,6 @@ type Service interface {
 	RespondToMatch(ctx context.Context, c Caller, matchID int64, in MatchResponseInput) (*MyMatch, error)
 	GetFeedback(ctx context.Context, c Caller, matchID int64) (*Feedback, error)
 	PutFeedback(ctx context.Context, c Caller, matchID int64, in FeedbackInput) (*Feedback, error)
-
-	// ─── 초대 ───
-	GetInviteOverview(ctx context.Context, c Caller, seasonID int) (*InviteOverview, error)
-	CreateInvite(ctx context.Context, c Caller, seasonID int, in InviteCreateInput) (*Invite, error)
-	RevokeInvite(ctx context.Context, c Caller, seasonID int, code string) error
 
 	// ─── 신고 ───
 	CreateReport(ctx context.Context, c Caller, in ReportInput) (*Report, error)

@@ -6,5 +6,12 @@
 <body style="font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 24px; line-height: 1.6; color: #17161a">
 <h1 style="font-size: 22px">개인정보 수집·이용 동의</h1>
 <p>개발용 예시 문서입니다. 실제 문서는 출시 전에 운영자가 작성하고, 서버의 <code>GET /consents/current</code> 가 그 주소와 버전을 알려 줍니다.</p>
+<p>실제 문서에는 휴대폰 인증에 관한 다음 내용이 들어가야 합니다.</p>
+<ul>
+  <li>적은 번호는 인증 문자를 보내려고 Google Firebase Authentication에 전달되고, 미국에 있는 서버에서 처리됩니다.</li>
+  <li>Google은 전화번호와 접속 IP 주소를 처리합니다. 탈퇴하면 Firebase의 계정도 지웁니다.</li>
+  <li>운영 서버에는 번호 원문 대신 비밀 키로 바꾼 값(HMAC)만 저장합니다.</li>
+</ul>
+<p>근거: <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a></p>
 </body>
 </html>

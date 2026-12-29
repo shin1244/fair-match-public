@@ -1,7 +1,7 @@
 // Package rules converts season entries into candidates and runs ranked matching.
 package rules
 
-// Gender 는 본인 인증 결과의 성별이다(DB 의 'male', 'female').
+// Gender 는 가입할 때 본인이 고른 성별이다(DB 의 'male', 'female').
 type Gender string
 
 const (
