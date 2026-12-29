@@ -1,8 +1,12 @@
 // 가입 정보(생년월일, 전화번호, 알림 메일) 확인. 서버도 같은 규칙으로 다시 봅니다.
 import { seoulDate } from './time'
 
-/** 참가할 수 있는 만 나이(서버 rules.AdultAge 와 같음) */
-export const ADULT_AGE = 19
+/** 시즌 1 에 가입할 수 있는 만 나이, 양 끝 포함(서버 rules.RecruitAgeMin, RecruitAgeMax 와 같음) */
+export const RECRUIT_AGE_MIN = 20
+export const RECRUIT_AGE_MAX = 39
+
+/** 모집하는 나이가 아닐 때의 안내(서버 apierr.AgeOutOfRange 와 같은 문장) */
+export const AGE_OUT_OF_RANGE = `이번 시즌은 만 ${RECRUIT_AGE_MIN}~${RECRUIT_AGE_MAX}세만 참가할 수 있어요.`
 
 /**
  * 생년월일 여덟 자리를 'YYYY-MM-DD' 로. 달력에 없는 날짜, 1900년 이전, 자릿수가 틀리면 null.
@@ -16,12 +20,19 @@ export function parseBirthDigits(digits: string): string | null {
 }
 
 /**
- * 생년월일('YYYY-MM-DD')로 센 만 나이가 ADULT_AGE 이상인지. 한국 날짜로 생일 당일부터 한 살을 더합니다.
- * 2월 29일생은 평년에는 3월 1일부터입니다(서버 rules.IsAdult 와 같은 규칙).
+ * 생년월일('YYYY-MM-DD')로 센 만 나이. 한국 날짜로 생일 당일부터 한 살을 더합니다.
+ * 2월 29일생은 평년에는 3월 1일부터입니다(서버 rules.AgeOn 과 같은 규칙).
  */
-export function isAdult(birthDate: string, now: Date): boolean {
-  const year = Number(birthDate.slice(0, 4)) + ADULT_AGE
-  return seoulDate(now) >= `${year}${birthDate.slice(4)}`
+export function ageOn(birthDate: string, now: Date): number {
+  const today = seoulDate(now)
+  const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4))
+  return today.slice(4) < birthDate.slice(4) ? years - 1 : years
+}
+
+/** 모집하는 나이인지(서버 rules.CanRecruit 와 같은 규칙) */
+export function canRecruit(birthDate: string, now: Date): boolean {
+  const age = ageOn(birthDate, now)
+  return RECRUIT_AGE_MIN <= age && age <= RECRUIT_AGE_MAX
 }
 
 /** 한국 휴대폰 번호를 국제 표기로. '01012345678' → '+821012345678' */

@@ -154,6 +154,7 @@ export function ContactRevealScreen(p: {
         <Stack gap={14}>
           <div className={x.contactValue}>{p.contactText}</div>
           <Button onClick={p.onCopy}>{p.copied ? '복사했어요' : '연락처 복사'}</Button>
+          <Fine align="center">2주 안에 만날 날을 잡아 보세요.</Fine>
         </Stack>
         <Stack gap={8}>
           <SectionLabel>첫 대화 거리</SectionLabel>

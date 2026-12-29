@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAdult, isEmail, parseBirthDigits, toE164 } from './signup'
+import { ageOn, canRecruit, isEmail, parseBirthDigits, toE164 } from './signup'
 
 describe('parseBirthDigits', () => {
   it('여덟 자리를 날짜로', () => {
@@ -11,20 +11,30 @@ describe('parseBirthDigits', () => {
   })
 })
 
-// server/rules/signup_test.go 의 TestIsAdult 와 같은 경우들
-describe('isAdult', () => {
+// server/rules/signup_test.go 의 TestAgeOn, TestCanRecruit 와 같은 경우들
+describe('ageOn', () => {
   it.each([
-    ['생일 전날 밤', '2026-12-13T23:59:59+09:00', false],
-    ['생일 당일 0시', '2026-12-14T00:00:00+09:00', true],
-    ['UTC 로 보면 전날', '2026-12-13T15:00:00Z', true],
-    ['한 해 뒤', '2027-01-01T00:00:00+09:00', true],
-    ['그해 1월 1일(연 나이로는 19)', '2026-01-01T12:00:00+09:00', false],
-  ])('%s', (_, now, want) => {
-    expect(isAdult('2007-12-14', new Date(now))).toBe(want)
+    ['생일 전날 밤', '2006-12-14', '2026-12-13T23:59:59+09:00', 19],
+    ['생일 당일 0시', '2006-12-14', '2026-12-14T00:00:00+09:00', 20],
+    ['UTC 로 보면 전날', '2006-12-14', '2026-12-13T15:00:00Z', 20],
+    ['해가 바뀐 뒤', '2006-12-14', '2027-01-01T00:00:00+09:00', 20],
+    ['그해 1월 1일(연 나이로는 20)', '2006-12-14', '2026-01-01T12:00:00+09:00', 19],
+    ['2월 29일생의 평년 2월 28일', '2008-02-29', '2027-02-28T12:00:00+09:00', 18],
+    ['2월 29일생의 평년 3월 1일', '2008-02-29', '2027-03-01T00:00:00+09:00', 19],
+  ])('%s', (_, birth, now, want) => {
+    expect(ageOn(birth, new Date(now))).toBe(want)
   })
-  it('2월 29일생은 평년에는 3월 1일부터', () => {
-    expect(isAdult('2008-02-29', new Date('2027-02-28T12:00:00+09:00'))).toBe(false)
-    expect(isAdult('2008-02-29', new Date('2027-03-01T00:00:00+09:00'))).toBe(true)
+})
+
+describe('canRecruit', () => {
+  it.each([
+    ['내일 만 20세', '2006-12-30', false],
+    ['오늘 만 20세', '2006-12-29', true],
+    ['30대', '1996-04-12', true],
+    ['만 39세의 마지막 날', '1986-12-30', true],
+    ['오늘 만 40세', '1986-12-29', false],
+  ])('%s', (_, birth, want) => {
+    expect(canRecruit(birth, new Date('2026-12-29T12:00:00+09:00'))).toBe(want)
   })
 })
 

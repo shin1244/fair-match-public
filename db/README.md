@@ -24,7 +24,7 @@ DATABASE_URL=postgres:///fm_test db/test/run.sh
 | --- | --- | --- |
 | 전화번호 | 원문을 저장하지 않고 서버 비밀 키로 만든 HMAC만 둡니다 | `*_hmac` |
 | 제외·지목한 사람의 번호 | HMAC과, 본인이 알아볼 수 있게 끝 네 자리만 둡니다 | `phone_hint` |
-| 생년월일 | 만 19세 이상인지 확인하는 데만 쓰고 출생 연도만 남깁니다 | `users.birth_year` |
+| 생년월일 | 모집하는 나이(시즌 1은 만 20~39세)인지 확인하는 데만 쓰고 출생 연도만 남깁니다 | `users.birth_year` |
 | 만 19세 이상 | 생년월일 입력과 동의로 확인합니다. | `consents.kind = 'adult'` |
 | 연락처 | 서버가 암호화한 값만 둡니다 | `contacts.ciphertext` |
 | 프로필·사진·연락처 보관 | 시즌 정리 때 지웁니다. 따로 동의한 사람만 마지막 참가 뒤 1년까지 보관합니다 | `consents.kind = 'retention'`, `users.last_season_at` |
@@ -52,7 +52,7 @@ DATABASE_URL=postgres:///fm_test db/test/run.sh
 
 DB가 막는 규칙은 테스트 파일에서 볼 수 있습니다. 아래는 시각이나 다른 테이블을 봐야 해서 서버가 확인합니다.
 
-- 가입할 때 만 19세 이상인지, `banned_identities`에 같은 번호가 있는지
+- 가입할 때 모집하는 나이(시즌 1은 만 20~39세)인지, `banned_identities`에 같은 번호가 있는지
 - 참가를 확정할 때 알림 메일, 필수 동의(`terms`, `privacy`, `adult`), 프로필, 사진 3장 이상, 연락처가 있는지
 - 마감 시각과 단계. `match_runs.published_at` 전에는 결과를 내보내지 않기
 - `entries.survey`의 문항 키와 값, 민감 문항의 동의 여부

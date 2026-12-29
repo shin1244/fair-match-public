@@ -6,7 +6,7 @@ import type { CandidateDetail, ErrorCode, Interest, Me, MyMatch, Photo, Ranking 
 import type { components } from '../api/schema'
 import { phoneOfDemoToken } from '../app/demo'
 import { isBodyType, isHeightCm } from '../logic/appearance'
-import { isAdult, isEmail, parseBirthDigits } from '../logic/signup'
+import { AGE_OUT_OF_RANGE, canRecruit, isEmail, parseBirthDigits } from '../logic/signup'
 import { normalizePhone } from '../logic/validate'
 import {
   CONSENT_DOCS,
@@ -136,7 +136,7 @@ export const handlers = [
       return json({ me: s.me, created: false })
     }
     if (b.route === 'invite' && !INVITE_CODE.test(b.invite_code ?? '')) return fail(422, 'invite_invalid', '쓸 수 없는 가입 링크예요.')
-    if (!isAdult(birth, new Date())) return fail(422, 'under_age', '만 19세 이상만 참가할 수 있어요.')
+    if (!canRecruit(birth, new Date())) return fail(422, 'age_out_of_range', AGE_OUT_OF_RANGE)
     if (CONSENT_DOCS.some((d) => d.required && !b.consents.some((c) => c.kind === d.kind))) {
       return fail(403, 'consent_required', '필수 동의를 먼저 해 주세요.')
     }

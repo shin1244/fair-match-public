@@ -17,7 +17,7 @@ BEGIN;
 
 -- ─── 회원 정보 ────────────────────────────────────────────────────────────
 
--- 휴대폰 인증을 마치고 만 19세 이상인 것을 확인한 뒤에 만든다.
+-- 휴대폰 인증을 마치고 모집하는 나이(시즌 1은 만 20~39세)인 것을 확인한 뒤에 만든다.
 CREATE TABLE users (
     id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     -- Firebase Authentication 의 uid. 같은 번호의 uid 가 바뀌면 phone_hmac 으로 찾아 고친다.
@@ -28,7 +28,7 @@ CREATE TABLE users (
     -- area 는 가입 때 현재 위치를 확인한 사람, invite 는 운영자가 보낸 링크로 온 사람
     route                text NOT NULL CHECK (route IN ('area', 'invite')),
     -- 성별과 생년월일은 본인이 적는다. 휴대폰 인증으로는 확인되지 않는다.
-    -- 생년월일은 만 19세 이상인지 보는 데만 쓰고 출생 연도만 남긴다.
+    -- 생년월일은 모집하는 나이인지 보는 데만 쓰고 출생 연도만 남긴다.
     gender               text NOT NULL CHECK (gender IN ('male', 'female')),
     birth_year           smallint NOT NULL CHECK (birth_year BETWEEN 1900 AND 2100),
     status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),

@@ -78,7 +78,7 @@ export interface paths {
          *     번호는 토큰에서만 읽고, 원문 대신 HMAC 만 저장합니다.
          *
          *     - 생년월일과 성별은 본인이 적은 값입니다. 휴대폰 인증으로는 나이와 성별을 확인할 수 없습니다.
-         *       생년월일은 만 19세 이상인지 계산하는 데만 쓰고 출생 연도만 남깁니다.
+         *       생년월일은 모집하는 나이인지 계산하는 데만 쓰고 출생 연도만 남깁니다.
          *     - 이미 가입한 번호면 새로 만들지 않고 그 계정으로 로그인합니다(`created: false`). 보낸 가입 정보는 쓰지 않습니다.
          *     - `route: area` 는 클라이언트가 기기에서 위치를 확인한 뒤에 씁니다. 서버는 좌표를 받지 않으므로 다시 검사하지 않습니다.
          *     - `route: invite` 면 `invite_code` 가 필요합니다. 틀리면 `422 invite_invalid` 입니다.
@@ -86,7 +86,7 @@ export interface paths {
          *     계정을 만들지 않는 경우:
          *     - `403 consent_required`: 필수 동의(terms, privacy, adult)가 빠짐
          *     - `422 phone_unverified`: ID 토큰이 틀리거나 만료됨, 휴대폰으로 인증한 토큰이 아님, 인증한 지 5분이 지남
-         *     - `422 under_age`: 만 19세 미만(한국 날짜로 생일 당일부터 만 19세)
+         *     - `422 age_out_of_range`: 모집하는 나이가 아님. 시즌 1은 만 20~39세(한국 날짜로 생일 당일부터 한 살을 더함)
          *     - `422 account_banned`: 이용이 제한된 번호
          *
          *     ID 토큰은 맞는데 계정을 만들지 않았으면, 이 인증으로 막 생긴 Firebase 계정을 서버가 지워 번호가 남지 않게 합니다.
@@ -823,7 +823,7 @@ export interface components {
          *     | phone_unverified | 422 | 휴대폰 인증을 확인할 수 없음(토큰이 틀리거나 만료됨) |
          *     | invite_invalid | 422 | 가입 링크의 코드가 틀림 |
          *     | no_account | 422 | 이 번호로 가입한 계정이 없음 |
-         *     | under_age | 422 | 만 19세 미만 |
+         *     | age_out_of_range | 422 | 모집하는 나이가 아님(시즌 1은 만 20~39세) |
          *     | account_banned | 422 | 이용이 제한된 번호 |
          *     | consent_outdated | 422 | 동의서 버전이 지난 것 |
          *     | sensitive_consent_required | 422 | 민감정보 동의 없이 민감 문항에 답함 |
@@ -836,7 +836,7 @@ export interface components {
          *     | rate_limited | 429 | 요청이 잦음 |
          * @enum {string}
          */
-        ErrorCode: "invalid_request" | "unauthenticated" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "phone_unverified" | "invite_invalid" | "no_account" | "under_age" | "account_banned" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "file_too_large" | "rate_limited";
+        ErrorCode: "invalid_request" | "unauthenticated" | "consent_required" | "not_participant" | "not_found" | "phase_closed" | "already_responded" | "no_response_needed" | "quota_exceeded" | "photo_minimum" | "phone_unverified" | "invite_invalid" | "no_account" | "age_out_of_range" | "account_banned" | "consent_outdated" | "sensitive_consent_required" | "invalid_answer" | "invalid_phone" | "not_candidate" | "onboarding_incomplete" | "photo_invalid" | "file_too_large" | "rate_limited";
         /**
          * @description 가입할 때 본인이 고른 성별. 매칭 코어의 Male(1), Female(2) 에 대응합니다.
          * @enum {string}
@@ -977,7 +977,7 @@ export interface components {
             invite_code?: components["schemas"]["InviteCode"];
             /**
              * Format: date
-             * @description 생년월일. 만 19세 이상인지 계산한 뒤 출생 연도만 저장합니다.
+             * @description 생년월일. 모집하는 나이인지 계산한 뒤 출생 연도만 저장합니다.
              * @example 1996-04-12
              */
             birth_date: string;

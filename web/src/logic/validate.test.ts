@@ -158,9 +158,9 @@ describe('agesToBirthYears', () => {
   })
 
   it('양 끝은 제한 없음', () => {
-    expect(agesToBirthYears(19, 45, 2026)).toEqual({ birth_year_min: null, birth_year_max: null })
-    expect(agesToBirthYears(19, 30, 2026)).toEqual({ birth_year_min: 1996, birth_year_max: null })
-    expect(agesToBirthYears(25, 45, 2026)).toEqual({ birth_year_min: null, birth_year_max: 2001 })
+    expect(agesToBirthYears(20, 39, 2026)).toEqual({ birth_year_min: null, birth_year_max: null })
+    expect(agesToBirthYears(20, 30, 2026)).toEqual({ birth_year_min: 1996, birth_year_max: null })
+    expect(agesToBirthYears(25, 39, 2026)).toEqual({ birth_year_min: null, birth_year_max: 2001 })
   })
 
   it('한 살 범위도 된다', () => {
@@ -178,18 +178,18 @@ describe('birthYearsToAges', () => {
   })
 
   it('null 은 슬라이더 끝', () => {
-    expect(birthYearsToAges({ birth_year_min: null, birth_year_max: null }, 2026)).toEqual({ youngest: 19, oldest: 45 })
+    expect(birthYearsToAges({ birth_year_min: null, birth_year_max: null }, 2026)).toEqual({ youngest: 20, oldest: 39 })
   })
 
   it('범위를 벗어나면 잘라 낸다', () => {
-    expect(birthYearsToAges({ birth_year_min: 1960, birth_year_max: 2012 }, 2026)).toEqual({ youngest: 19, oldest: 45 })
+    expect(birthYearsToAges({ birth_year_min: 1960, birth_year_max: 2012 }, 2026)).toEqual({ youngest: 20, oldest: 39 })
   })
 
   it.each([
-    [19, 45],
-    [19, 30],
+    [20, 39],
+    [20, 30],
     [27, 33],
-    [44, 45],
+    [38, 39],
   ])('왕복: %i–%i세', (y, o) => {
     expect(birthYearsToAges(agesToBirthYears(y, o, 2026), 2026)).toEqual({ youngest: y, oldest: o })
   })

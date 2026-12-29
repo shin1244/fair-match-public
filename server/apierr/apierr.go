@@ -29,7 +29,7 @@ const (
 	PhoneUnverified          Code = "phone_unverified"
 	InviteInvalid            Code = "invite_invalid"
 	NoAccount                Code = "no_account"
-	UnderAge                 Code = "under_age"
+	AgeOutOfRange            Code = "age_out_of_range"
 	AccountBanned            Code = "account_banned"
 	ConsentOutdated          Code = "consent_outdated"
 	SensitiveConsentRequired Code = "sensitive_consent_required"
@@ -71,7 +71,7 @@ var table = map[Code]info{
 	PhoneUnverified:          {http.StatusUnprocessableEntity, "휴대폰 인증을 다시 해 주세요."},
 	InviteInvalid:            {http.StatusUnprocessableEntity, "쓸 수 없는 가입 링크예요."},
 	NoAccount:                {http.StatusUnprocessableEntity, "이 번호로 가입한 계정이 없어요."},
-	UnderAge:                 {http.StatusUnprocessableEntity, "만 19세 이상만 참가할 수 있어요."},
+	AgeOutOfRange:            {http.StatusUnprocessableEntity, "이번 시즌은 만 20~39세만 참가할 수 있어요."},
 	AccountBanned:            {http.StatusUnprocessableEntity, "이용이 제한된 번호예요."},
 	ConsentOutdated:          {http.StatusUnprocessableEntity, "동의서가 바뀌었어요. 다시 확인해 주세요."},
 	SensitiveConsentRequired: {http.StatusUnprocessableEntity, "민감정보 동의가 필요해요."},

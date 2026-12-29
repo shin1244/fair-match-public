@@ -190,7 +190,8 @@ describe('목 서버가 명세대로 답한다', () => {
     const ok = await signUpBody()
     const code = async (change: object) => (await call('post', '/auth/signup', {}, { ...ok, ...change })).body.error.code
     expect(await code({ id_token: 'not-a-token' })).toBe('phone_unverified')
-    expect(await code({ birth_date: `${new Date().getFullYear() - 18}-01-01` })).toBe('under_age')
+    expect(await code({ birth_date: `${new Date().getFullYear() - 19}-01-01` })).toBe('age_out_of_range')
+    expect(await code({ birth_date: `${new Date().getFullYear() - 41}-01-01` })).toBe('age_out_of_range')
     expect(await code({ birth_date: '1996-02-30' })).toBe('invalid_request')
     expect(await code({ consents: ok.consents.filter((c) => c.kind !== 'adult') })).toBe('consent_required')
     expect(await code({ consents: ok.consents.map((c) => ({ ...c, version: 'old' })) })).toBe('consent_outdated')
