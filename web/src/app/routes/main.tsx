@@ -86,7 +86,7 @@ export function InvitesRoute() {
       <MessageScreen
         eyebrow="INVITATION"
         title={'참가 신청을 마치면\n초대장을 보낼 수 있어요'}
-        lead="초대받은 친구가 시즌을 마치면 다음 시즌 우선권을 드려요."
+        lead="초대받은 친구는 IT 업계나 이공계가 아니어도 참가할 수 있어요."
         primary={{ label: '홈으로', onClick: () => navigate(paths.home) }}
       />
     )
@@ -95,7 +95,7 @@ export function InvitesRoute() {
   const shortage = overview.shortage_gender
   const quotas = [...overview.quotas].sort((a, b) => Number(b.gender === shortage) - Number(a.gender === shortage))
   const ticket = (q: (typeof quotas)[number] | undefined): InviteTicket =>
-    q ? { genderLabel: genderLabel(q.gender), remaining: q.remaining, rewardable: q.rewardable } : { genderLabel: '', remaining: 0, rewardable: false }
+    q ? { genderLabel: genderLabel(q.gender), remaining: q.remaining } : { genderLabel: '', remaining: 0 }
   const path = { params: { path: sid(season) } }
 
   // 링크 복사 = 초대장 한 장 만들기(한 장에 한 사람). 쓰지 않은 초대장은 '내가 초대한 사람'에서 거둘 수 있습니다.

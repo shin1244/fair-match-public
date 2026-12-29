@@ -340,8 +340,8 @@ function S07() {
     <InviteScreen
       seasonName={SEASON}
       shortageNote="지금은 여성 참가자가 부족해요."
-      main={{ genderLabel: '여성', remaining: 3, rewardable: true }}
-      other={{ genderLabel: '남성', remaining: 1, rewardable: false }}
+      main={{ genderLabel: '여성', remaining: 3 }}
+      other={{ genderLabel: '남성', remaining: 1 }}
       invitedCount={1}
       onCopy={noop}
       onOther={noop}

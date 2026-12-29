@@ -1036,7 +1036,7 @@ paths:
       summary: 초대장 만들기 (S07 '링크 복사')
       description: |
         초대장 한 장은 한 사람만 쓸 수 있습니다. 성별마다 한도가 있고(부족한 성별 3장, 넘치는 성별 1장),
-        한도를 넘으면 `409 quota_exceeded` 입니다. 만들 때 그 성별이 부족했으면 `rewardable: true` 로 기록합니다.
+        한도를 넘으면 `409 quota_exceeded` 입니다.
       requestBody:
         required: true
         content:
@@ -2098,7 +2098,7 @@ components:
     # ─── 초대 ───────────────────────────────────────────────────────────
     Invite:
       type: object
-      required: [code, url, gender, rewardable, status, created_at]
+      required: [code, url, gender, status, created_at]
       properties:
         code: { $ref: '#/components/schemas/InviteCode' }
         url:
@@ -2106,9 +2106,6 @@ components:
           format: uri
           description: 복사할 초대 링크
         gender: { $ref: '#/components/schemas/Gender' }
-        rewardable:
-          type: boolean
-          description: 만들 때 부족한 성별이었으면 true. 받은 사람이 시즌을 마치면 다음 시즌 우선권
         status:
           type: string
           enum: [open, claimed, redeemed, revoked]
@@ -2128,12 +2125,11 @@ components:
           type: array
           items:
             type: object
-            required: [gender, limit, remaining, rewardable]
+            required: [gender, limit, remaining]
             properties:
               gender: { $ref: '#/components/schemas/Gender' }
               limit: { type: integer, examples: [3] }
               remaining: { type: integer }
-              rewardable: { type: boolean }
         invites:
           type: array
           items: { $ref: '#/components/schemas/Invite' }

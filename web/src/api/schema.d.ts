@@ -838,7 +838,7 @@ export interface paths {
         /**
          * 초대장 만들기 (S07 '링크 복사')
          * @description 초대장 한 장은 한 사람만 쓸 수 있습니다. 성별마다 한도가 있고(부족한 성별 3장, 넘치는 성별 1장),
-         *     한도를 넘으면 `409 quota_exceeded` 입니다. 만들 때 그 성별이 부족했으면 `rewardable: true` 로 기록합니다.
+         *     한도를 넘으면 `409 quota_exceeded` 입니다.
          */
         post: operations["createInvite"];
         delete?: never;
@@ -1519,8 +1519,6 @@ export interface components {
              */
             url: string;
             gender: components["schemas"]["Gender"];
-            /** @description 만들 때 부족한 성별이었으면 true. 받은 사람이 시즌을 마치면 다음 시즌 우선권 */
-            rewardable: boolean;
             /**
              * @description claimed 는 가입함, redeemed 는 본인 인증까지 마침
              * @enum {string}
@@ -1537,7 +1535,6 @@ export interface components {
                 /** @example 3 */
                 limit: number;
                 remaining: number;
-                rewardable: boolean;
             }[];
             invites: components["schemas"]["Invite"][];
             /** @description 내 초대장으로 본인 인증까지 마친 사람 수 */

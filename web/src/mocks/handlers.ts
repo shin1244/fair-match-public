@@ -651,7 +651,6 @@ export const handlers = [
           code,
           url: `${typeof location === 'undefined' ? 'http://localhost:5173' : location.origin}/i/${code}`,
           gender: b.gender,
-          rewardable: quota.rewardable,
           status: 'open' as const,
           created_at: now(),
         }
@@ -719,7 +718,7 @@ function inviteOverview(s: MockState): Schemas['InviteOverview'] {
   const used = (g: 'male' | 'female') => s.invites.filter((i) => i.gender === g && i.status !== 'revoked').length
   const quotas = (['female', 'male'] as const).map((gender) => {
     const limit = gender === shortage ? 3 : 1
-    return { gender, limit, remaining: Math.max(0, limit - used(gender)), rewardable: gender === shortage }
+    return { gender, limit, remaining: Math.max(0, limit - used(gender)) }
   })
   return {
     shortage_gender: shortage,
