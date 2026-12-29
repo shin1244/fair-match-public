@@ -14,6 +14,8 @@
 *service_account*.json
 *.dump
 *.sql
+!db/migrations/*.sql
+!db/test/*.sql
 *.sql.gz
 *.sqlite*
 *.log
