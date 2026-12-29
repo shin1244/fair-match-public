@@ -19,6 +19,8 @@ import { HomeScreen, InviteScreen, MeScreen, ScheduleSheet, type HomeDates } fro
 import { ContactRevealScreen, FeedbackScreen, RematchScreen, ReportSheet, ResultScreen } from '../screens/match'
 import {
   AgeScreen,
+  AreaScreen,
+  type AreaState,
   AuthRouteScreen,
   ContactScreen,
   CrushScreen,
@@ -36,6 +38,8 @@ import { SCENARIOS, MOCK_CODE, MOCK_EMAIL } from '../mocks/scenarios'
 import g from './gallery.module.css'
 
 // ─── 예시 값 ────────────────────────────────────────────
+
+const AREA = '구디·가디'
 
 const DATES: HomeDates = {
   dday: 'D-2',
@@ -90,12 +94,17 @@ function useTabs(): (t: Tab) => void {
 
 function S01() {
   const go = useGo()
-  return <StartScreen seasonName={SEASON} recruitNote={`서울·경기·인천 · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02')} onLogin={() => go('S02b')} onRules={() => go('S08b')} />
+  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02-area')} onLogin={() => go('S02b')} onRules={() => go('S08b')} />
 }
 
 function S02() {
   const go = useGo()
   return <AuthRouteScreen onBack={() => go('S01')} onSelect={() => go('S02b')} />
+}
+
+function S02Area({ state = 'ask' }: { state?: AreaState }) {
+  const go = useGo()
+  return <AreaScreen area={AREA} state={state} onCheck={() => go('S02b')} onBack={() => go('S01')} />
 }
 
 function S02b() {
@@ -105,7 +114,7 @@ function S02b() {
   const [code, setCode] = useState('')
   return (
     <EmailScreen
-      route="work"
+      route="area"
       stage={stage}
       email={email}
       code={code}
@@ -114,7 +123,7 @@ function S02b() {
       onSend={() => setStage('code')}
       onVerify={() => go('S02c')}
       onResend={noop}
-      onBack={() => (stage === 'code' ? setStage('email') : go('S02'))}
+      onBack={() => (stage === 'code' ? setStage('email') : go('S02-area'))}
     />
   )
 }
@@ -304,6 +313,7 @@ function Home({ state }: { state: HomeState }) {
       state={state}
       dates={state.kind === 'waiting_announce' || state.kind === 'preparing' ? { ...DATES, dday: null } : DATES}
       scheduleNote="발표 1월 3일 (일)"
+      invitesOpen={state.kind === 'recruiting' && state.canInvite}
       onAction={() => go(next[state.kind] ?? 'S06')}
       onSchedule={() => go('S06b')}
       onTab={onTab}
@@ -372,7 +382,7 @@ function S08b() {
   const go = useGo()
   return (
     <SheetBackdrop>
-      <RulesSheet open interestEnds={DATES.interestEnds} onClose={() => go('S08')} onMore={noop} />
+      <RulesSheet open interestEnds={DATES.interestEnds} invitesOpen={false} onClose={() => go('S08')} onMore={noop} />
     </SheetBackdrop>
   )
 }
@@ -537,7 +547,7 @@ function S14() {
 
 function S15() {
   const onTab = useTabs()
-  return <MeScreen name="도윤" verifiedNote="본인 인증 · 회사 인증 완료" photo={null} notifyLabel="이메일" dataNote="시즌이 끝나면 삭제" onItem={noop} onCancelEntry={noop} onDeleteAccount={noop} onTab={onTab} />
+  return <MeScreen name="도윤" verifiedNote="본인 인증 · 회사 인증 완료" photo={null} notifyLabel="이메일" dataNote="시즌이 끝나면 삭제" invitesOpen={false} onItem={noop} onCancelEntry={noop} onDeleteAccount={noop} onTab={onTab} />
 }
 
 function S16() {
@@ -581,7 +591,12 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
     group: '가입과 참가 신청',
     items: [
       { id: 'S01', name: '시작', path: paths.start, render: () => <S01 /> },
-      { id: 'S02', name: '인증 방식', path: paths.join, render: () => <S02 /> },
+      { id: 'S02-area', name: '위치 확인', path: paths.join, added: true, render: () => <S02Area /> },
+      { id: 'S02-area-outside', name: '위치 확인 (지역 밖)', path: paths.join, added: true, render: () => <S02Area state="outside" /> },
+      { id: 'S02-area-imprecise', name: '위치 확인 (오차가 큼)', path: paths.join, added: true, render: () => <S02Area state="imprecise" /> },
+      { id: 'S02-area-denied', name: '위치 확인 (권한 꺼짐)', path: paths.join, added: true, render: () => <S02Area state="denied" /> },
+      { id: 'S02-area-unavailable', name: '위치 확인 (찾지 못함)', path: paths.join, added: true, render: () => <S02Area state="unavailable" /> },
+      { id: 'S02', name: '인증 방식 (모집 지역이 없는 시즌)', path: paths.join, render: () => <S02 /> },
       { id: 'S02b', name: '이메일 인증 (코드 입력 단계 추가)', path: paths.joinEmail, render: () => <S02b /> },
       { id: 'S02c', name: '본인 인증', path: paths.verify, render: () => <S02c /> },
       { id: 'S03', name: '나이대', path: paths.age, render: () => <S03 /> },
@@ -598,14 +613,14 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
     group: '홈',
     items: [
       { id: 'S06', name: '홈 (둘러보기)', path: paths.home, render: () => <Home state={{ kind: 'browse', deadline: '', candidates: 8, viewed: 3, interestSent: false }} /> },
-      { id: 'home-recruiting', name: '홈 (모집 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'recruiting', recruitEndsAt: '' }} /> },
+      { id: 'home-recruiting', name: '홈 (모집 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'recruiting', recruitEndsAt: '', canInvite: false }} /> },
       { id: 'home-preparing', name: '홈 (모집 마감 뒤 준비 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'preparing', after: 'recruit' }} /> },
       { id: 'home-rank', name: '홈 (순위 정하기)', path: paths.home, added: true, render: () => <Home state={{ kind: 'rank', deadline: '', candidates: 8, submitted: false, count: 0 }} /> },
       { id: 'home-waiting', name: '홈 (발표를 기다려 주세요)', path: paths.home, added: true, render: () => <Home state={{ kind: 'waiting_announce', announceAt: '' }} /> },
       { id: 'home-result', name: '홈 (발표 뒤)', path: paths.home, added: true, render: () => <Home state={{ kind: 'result' }} /> },
       { id: 'home-out', name: '홈 (추첨에서 빠짐)', path: paths.home, added: true, render: () => <Home state={{ kind: 'out', reason: 'waitlisted' }} /> },
       { id: 'S06b', name: '시즌 일정 (시트)', path: `${paths.home}?sheet=schedule`, render: () => <S06b /> },
-      { id: 'S07', name: '초대', path: paths.invites, render: () => <S07 /> },
+      { id: 'S07', name: '초대 (참가자 초대를 연 시즌)', path: paths.invites, render: () => <S07 /> },
       { id: 'S15', name: '내 정보와 데이터', path: paths.me, render: () => <S15 /> },
     ],
   },

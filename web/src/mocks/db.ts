@@ -18,7 +18,7 @@ import type {
 import type { components } from '../api/schema'
 import { isBodyType, isHeightCm } from '../logic/appearance'
 import { ONBOARDING_ORDER } from '../logic/home'
-import { makeCandidates, SURVEY_EXAMPLES } from './fixtures'
+import { makeCandidates, makeSeason, SURVEY_EXAMPLES } from './fixtures'
 import { findRegion } from './regions'
 import { DEFAULT_SCENARIO, isScenarioName, SCENARIOS, type ScenarioName, type StoredEntry } from './scenarios'
 
@@ -28,7 +28,7 @@ type Report = components['schemas']['Report']
 export interface Challenge {
   email: string
   intent: 'signup' | 'login'
-  route?: 'work' | 'school' | 'invite'
+  route?: 'work' | 'school' | 'invite' | 'area'
   invite_code?: string
   expires_at: string
 }
@@ -112,6 +112,8 @@ export function db(): MockState {
   if (saved) {
     try {
       state = JSON.parse(saved) as MockState
+      // 이전 버전의 저장값에 없는 시즌 칸을 채운다.
+      state.season = { ...makeSeason(state.season.phase), ...state.season }
       // 이전 버전의 예시 후보만 갱신한다. 본인 프로필은 직접 입력해야 한다.
       const examples = makeCandidates()
       const partner = state.match.match?.partner

@@ -63,7 +63,9 @@ function OnboardingTop({ step, onBack, onRules }: { step: number; onBack?: () =>
 
 export function StartScreen(p: {
   seasonName: string
-  /** 예: '서울·경기·인천 · 12월 27일 (일)까지 모집해요' */
+  /** 모집 지역. 예: '구디·가디'. 따로 정하지 않은 시즌이면 null */
+  recruitArea: string | null
+  /** 예: '구디·가디 · 12월 27일 (일)까지 모집해요' */
   recruitNote: string
   onJoin: () => void
   onLogin: () => void
@@ -105,7 +107,9 @@ export function StartScreen(p: {
         />
         <Stack gap={12} style={{ paddingTop: 24 }}>
           <Title size={44}>{'한 시즌,\n한 사람.'}</Title>
-          <Lead>{'IT 업계 사람들과 이공계 대학생,\n그리고 그 친구들의 비영리 소개팅'}</Lead>
+          <Lead>
+            {p.recruitArea ? `${p.recruitArea}에서 일하거나 사는\n사람들의 비영리 소개팅` : 'IT 업계 사람들과 이공계 대학생,\n그리고 그 친구들의 비영리 소개팅'}
+          </Lead>
         </Stack>
       </Body>
     </Screen>
@@ -129,12 +133,73 @@ export function AuthRouteScreen(p: { onBack: () => void; onSelect: (route: Route
   )
 }
 
+// ─── S02 위치 확인(모집 지역이 있는 시즌) ─────────────────
+
+export type AreaState = 'ask' | 'checking' | 'outside' | 'imprecise' | 'denied' | 'unavailable'
+
+function areaCopy(state: AreaState, area: string): { title: string; lead: string } {
+  switch (state) {
+    case 'ask':
+    case 'checking':
+      return { title: `지금\n${area}에 계세요?`, lead: `${area}에서 일하거나 사는 분만 참가할 수 있어요. 회사나 집에 있을 때 확인해 주세요.` }
+    case 'outside':
+      return { title: `지금은 ${area}\n밖에 계세요`, lead: '회사나 집에 있을 때 다시 확인해 주세요.' }
+    case 'imprecise':
+      return { title: '위치가\n정확하지 않아요', lead: '휴대폰 설정에서 정확한 위치를 켜고 다시 확인해 주세요. 컴퓨터라면 휴대폰으로 해 보세요.' }
+    case 'denied':
+      return { title: '위치 권한이\n꺼져 있어요', lead: '브라우저 설정에서 이 사이트의 위치 권한을 허용하고 다시 확인해 주세요.' }
+    case 'unavailable':
+      return { title: '위치를\n찾지 못했어요', lead: '와이파이를 켜거나 창가로 옮겨서 다시 확인해 주세요.' }
+  }
+}
+
+export function AreaScreen(p: {
+  /** 모집 지역 이름. 예: '구디·가디' */
+  area: string
+  state: AreaState
+  onCheck: () => void
+  /** 단추 아래의 글자 단추(데모에서 건너뛰기) */
+  secondary?: { label: string; onClick: () => void }
+  onBack: () => void
+}) {
+  const copy = areaCopy(p.state, p.area)
+  const first = p.state === 'ask' || p.state === 'checking'
+  return (
+    <Screen
+      top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}
+      footer={
+        <>
+          <Fine align="center">위치 좌표는 이 기기에서만 쓰고 서버로 보내지 않아요.</Fine>
+          <Button onClick={p.onCheck} disabled={p.state === 'checking'}>
+            {p.state === 'checking' ? '확인하고 있어요' : first ? '현재 위치로 확인하기' : '다시 확인하기'}
+          </Button>
+          {p.secondary && (
+            <Button variant="text" onClick={p.secondary.onClick}>
+              {p.secondary.label}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <Body gap={12}>
+        <div role="status">
+          <Stack gap={12}>
+            <Title>{copy.title}</Title>
+            <Lead>{copy.lead}</Lead>
+          </Stack>
+        </div>
+      </Body>
+    </Screen>
+  )
+}
+
 // ─── S02b 이메일 인증 ────────────────────────────────────
 
 const EMAIL_COPY: Record<Route, { title: string; placeholder: string }> = {
   work: { title: '회사 이메일을\n알려 주세요', placeholder: 'name@company.example' },
   school: { title: '학교 이메일을\n알려 주세요', placeholder: 'name@school.example' },
   invite: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
+  area: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
 }
 
 /**
@@ -213,7 +278,9 @@ export function EmailScreen(p: {
               ? `${p.email}로 보냈어요. 10분 안에 넣어 주세요.`
               : login
                 ? '비밀번호 없이 메일로 받은 코드로 로그인해요.'
-                : '인증에만 써요. 다른 참가자에게는 보이지 않아요.'}
+                : p.route === 'area'
+                  ? '다른 참가자에게는 보이지 않아요. 회사 메일로 가입하면 같은 회사 사람을 후보에서 뺄 수 있어요.'
+                  : '인증에만 써요. 다른 참가자에게는 보이지 않아요.'}
           </Fine>
         </Stack>
       </Body>
@@ -902,7 +969,7 @@ export function ContactScreen(p: {
 // ─── S05 피하고 싶은 사람 ────────────────────────────────
 
 export function ExcludeScreen(p: {
-  /** 소속 인증이 없으면(초대 경로) null: 같은 소속 스위치를 숨깁니다 */
+  /** 소속 인증이 없으면(초대 경로, 개인 메일) null: 같은 소속 스위치를 숨깁니다 */
   orgKind: OrganizationKind | null
   excludeSameOrg: boolean
   phone: string

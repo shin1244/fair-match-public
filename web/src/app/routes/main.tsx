@@ -1,6 +1,6 @@
 // 하단 탭 화면 연결: S06 홈(+S06b 일정), S07 초대, S15 내 정보.
 import { useCallback, useState } from 'react'
-import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
+import { redirect, useLoaderData, useNavigate, useRevalidator } from 'react-router'
 import type { Invite } from '../../api/types'
 import { homeActionPath } from '../../logic/flow'
 import { genderLabel, homeDates, scheduleItems, statsNote, verifiedNote } from '../../logic/format'
@@ -51,6 +51,7 @@ export function HomeRoute() {
         state={state}
         dates={homeDates(season, state, now)}
         scheduleNote={`발표 ${formatSeoul(season.schedule.announce_at, 'date')}`}
+        invitesOpen={season.invites_open}
         onAction={() => action && navigate(action)}
         onSchedule={() => open('schedule')}
         onTab={tabs}
@@ -64,6 +65,7 @@ export function HomeRoute() {
 
 export async function invitesLoader() {
   const season = await requireSeason()
+  if (!season.invites_open) throw redirect(paths.home)
   const overview = await orNull(unwrap(api.GET('/seasons/{season_id}/invites', { params: { path: sid(season) } })), 'not_participant')
   return { overview }
 }
@@ -223,6 +225,7 @@ export function MeRoute() {
         photo={cover}
         notifyLabel={me.notify_email ? '메일로 받기' : '받지 않기'}
         dataNote="내려받기"
+        invitesOpen={season.invites_open}
         onItem={item}
         onCancelEntry={participating ? () => setConfirm('cancel') : undefined}
         onDeleteAccount={() => setConfirm('delete')}

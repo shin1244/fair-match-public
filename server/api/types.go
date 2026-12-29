@@ -20,9 +20,24 @@ type Season struct {
 	Name        string         `json:"name"`
 	Phase       string         `json:"phase"` // recruiting, browsing, ranking, announced, closed
 	CandidatesK int            `json:"candidates_k"`
+	RecruitArea *RecruitArea   `json:"recruit_area"` // 없으면 null
+	InvitesOpen bool           `json:"invites_open"` // 참가자가 친구를 초대할 수 있는지
 	RegionScope []SidoScope    `json:"region_scope"`
 	Schedule    SeasonSchedule `json:"schedule"`
 	Stats       SeasonStats    `json:"stats"`
+}
+
+// RecruitArea 는 모집 지역이다. 위치 확인은 클라이언트가 기기 안에서 하고 좌표를 서버로 보내지 않는다.
+type RecruitArea struct {
+	Name  string     `json:"name"`
+	Zones []AreaZone `json:"zones"`
+}
+
+type AreaZone struct {
+	Name      string  `json:"name"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	RadiusM   int     `json:"radius_m"`
 }
 
 type SidoScope struct {
@@ -101,7 +116,7 @@ type InviteSeason struct {
 type EmailStartRequest struct {
 	Email      string `json:"email"`
 	Intent     string `json:"intent"`                // signup, login
-	Route      string `json:"route,omitempty"`       // work, school, invite
+	Route      string `json:"route,omitempty"`       // work, school, invite, area
 	InviteCode string `json:"invite_code,omitempty"` // route 가 invite 일 때
 }
 

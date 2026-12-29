@@ -77,7 +77,7 @@ export function homeActionPath(state: HomeState, surveyNumber = 1): string | nul
     case 'onboarding':
       return flowPath(stepScreen(state.next), surveyNumber)
     case 'recruiting':
-      return paths.invites
+      return state.canInvite ? paths.invites : null
     case 'browse':
       return paths.candidates
     case 'rank':

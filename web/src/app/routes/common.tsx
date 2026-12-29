@@ -21,7 +21,7 @@ export const RULES_DOC = '/docs/rules.html'
 export function SeasonRulesSheet() {
   const season = useSeason()
   const { sheet, close } = useSheet()
-  return <RulesSheet open={sheet === 'rules'} interestEnds={formatSeoul(season.schedule.interest_ends_at, 'datetime')} onClose={close} onMore={() => openDoc(RULES_DOC)} />
+  return <RulesSheet open={sheet === 'rules'} interestEnds={formatSeoul(season.schedule.interest_ends_at, 'datetime')} invitesOpen={season.invites_open} onClose={close} onMore={() => openDoc(RULES_DOC)} />
 }
 
 /** 하단 탭 이동 */

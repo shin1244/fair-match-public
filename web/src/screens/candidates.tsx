@@ -86,8 +86,8 @@ export function CandidatesScreen(p: {
 
 // ─── S08b 규칙(시트) ────────────────────────────────────
 
-/** 규칙 시트의 문장. 숫자와 날짜가 정해지면 값만 바꿉니다. */
-export function rulesText(interestEnds: string): string[] {
+/** 규칙 시트의 문장. 숫자와 날짜가 정해지면 값만 바꿉니다. 초대 규칙은 참가자 초대를 연 시즌에만 넣습니다. */
+export function rulesText(interestEnds: string, invitesOpen: boolean): string[] {
   return [
     '나에게 보이는 후보도 같은 기간에 내 프로필을 봐요.',
     '후보가 보이는 순서는 사람마다 무작위예요.',
@@ -98,17 +98,17 @@ export function rulesText(interestEnds: string): string[] {
     '나이대와 거리, 설문 조건은 서로 모두 맞아야 후보가 돼요. 궁합 점수는 매기지 않아요.',
     '결과는 모두에게 같은 시각에 발표해요.',
     '사진은 미리 검수하지 않아요. 어긋난 사진은 신고로 처리해요.',
-    '나를 초대한 사람, 내가 초대한 사람과는 매칭되지 않아요.',
+    ...(invitesOpen ? ['나를 초대한 사람, 내가 초대한 사람과는 매칭되지 않아요.'] : []),
     `관심은 후보 중 한 분에게만 보낼 수 있어요. ${interestEnds} 뒤에 그분에게만 보여요.`,
     '이 데모는 가상 참가자로 진행해요. 실제 개인정보는 입력하지 마세요.',
   ]
 }
 
-export function RulesSheet(p: { open: boolean; interestEnds: string; onClose: () => void; onMore: () => void }) {
+export function RulesSheet(p: { open: boolean; interestEnds: string; invitesOpen: boolean; onClose: () => void; onMore: () => void }) {
   return (
     <Sheet open={p.open} title="이번 시즌 규칙" onClose={p.onClose}>
       <ol className={x.rules}>
-        {rulesText(p.interestEnds).map((r, i) => (
+        {rulesText(p.interestEnds, p.invitesOpen).map((r, i) => (
           <li key={i}>
             <span className={x.ruleNo}>{String(i + 1).padStart(2, '0')}</span>
             <span>{r}</span>

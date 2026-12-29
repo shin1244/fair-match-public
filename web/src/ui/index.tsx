@@ -763,7 +763,8 @@ export function Toast({ message, onClose }: { message: string | null; onClose: (
 
 export type Tab = 'home' | 'invite' | 'me'
 
-export function TabBar({ active, onSelect }: { active: Tab; onSelect: (tab: Tab) => void }) {
+/** invites 가 false 면(참가자 초대를 닫은 시즌) 초대 탭을 숨깁니다. */
+export function TabBar({ active, invites, onSelect }: { active: Tab; invites: boolean; onSelect: (tab: Tab) => void }) {
   const tabs: { id: Tab; label: string; Icon: typeof HomeIcon }[] = [
     { id: 'home', label: '홈', Icon: HomeIcon },
     { id: 'invite', label: '초대', Icon: SendIcon },
@@ -771,7 +772,7 @@ export function TabBar({ active, onSelect }: { active: Tab; onSelect: (tab: Tab)
   ]
   return (
     <nav className={s.tabs} aria-label="주요 메뉴">
-      {tabs.map(({ id, label, Icon }) => (
+      {tabs.filter((t) => invites || t.id !== 'invite').map(({ id, label, Icon }) => (
         <button
           key={id}
           type="button"

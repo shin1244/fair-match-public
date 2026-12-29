@@ -169,6 +169,13 @@ export const SCENARIOS = {
       }),
   },
   recruiting: { label: '참가 확정, 모집 중', seed: (now: Date) => ready('recruiting', now) },
+  inviting: {
+    label: '참가 확정, 모집 중(참가자 초대를 연 시즌)',
+    seed: (now: Date) => {
+      const base = ready('recruiting', now)
+      return { ...base, season: { ...base.season, recruit_area: null, invites_open: true } }
+    },
+  },
   browsing: {
     label: '후보 둘러보기',
     seed: (now: Date) =>

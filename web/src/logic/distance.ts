@@ -23,6 +23,11 @@ export function scopeLabel(season: Pick<Season, 'region_scope'>): string {
   return season.region_scope.map((r) => shortSido(r.sido_name)).join('·')
 }
 
+/** 시작 화면에 적을 모집 지역. 따로 정하지 않은 시즌이면 지역 범위 */
+export function recruitLabel(season: Pick<Season, 'recruit_area' | 'region_scope'>): string {
+  return season.recruit_area?.name ?? scopeLabel(season)
+}
+
 /** 단계 이름. 지낼 곳을 고르기 전에도 선택지를 보여 주려고 둡니다. 서버가 보낸 이름이 있으면 그것을 씁니다. */
 export const LEVEL_LABELS: Record<DistanceOption['level'], string> = {
   1: '가까운 게 좋아요',
