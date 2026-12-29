@@ -100,10 +100,13 @@ describe('목 서버가 명세대로 답한다', () => {
     expect((await call('get', '/consents/current')).body.documents.length).toBeGreaterThan(0)
     expect((await call('get', '/invites/{code}', { code: 'ABCDEFGHJK' })).status).toBe(200)
 
-    const wrongDomain = await call('post', '/auth/email/start', { }, { email: 'a@gmail.com', intent: 'signup', route: 'work' })
-    expect(wrongDomain.body.error.code).toBe('domain_not_allowed')
-    const ch = await call('post', '/auth/email/start', {}, { email: 'new@company.example', intent: 'signup', route: 'work' })
+    const wrongRoute = await call('post', '/auth/email/start', {}, { email: 'new@company.example', intent: 'signup', route: 'work' })
+    expect(wrongRoute.body.error.code).toBe('invalid_request')
+    const personal = await call('post', '/auth/email/start', {}, { email: 'a@gmail.com', intent: 'signup', route: 'area' })
+    expect(personal.body.organization).toBeNull()
+    const ch = await call('post', '/auth/email/start', {}, { email: 'new@company.example', intent: 'signup', route: 'area' })
     expect(ch.status).toBe(202)
+    expect(ch.body.organization.kind).toBe('company')
     expect((await call('post', '/auth/email/verify', {}, { challenge_id: ch.body.challenge_id, code: '000000', client: 'web' })).body.error.code).toBe('invalid_code')
     const auth = await call('post', '/auth/email/verify', {}, { challenge_id: ch.body.challenge_id, code: MOCK.code, client: 'web' })
     expect(auth.body.created).toBe(true)
@@ -180,12 +183,13 @@ describe('목 서버가 명세대로 답한다', () => {
     expect((await call('get', '/me')).status).toBe(401)
   })
 
-  it('모집 지역이 있는 시즌은 학교 메일로 가입할 수 없다', async () => {
-    start('visitor')
-    const school = await call('post', '/auth/email/start', {}, { email: 'new@school.example', intent: 'signup', route: 'school' })
-    expect(school.body.error.code).toBe('domain_not_allowed')
+  it('모집 지역이 없는 시즌: 회사·학교 메일로 가입하고, 위치 확인 경로는 없다', async () => {
     start('inviting')
-    expect((await call('post', '/auth/email/start', {}, { email: 'new@school.example', intent: 'signup', route: 'school' })).status).toBe(202)
+    const signup = (email: string, route: string) => call('post', '/auth/email/start', {}, { email, intent: 'signup', route })
+    expect((await signup('new@company.example', 'work')).body.organization.kind).toBe('company')
+    expect((await signup('new@school.example', 'school')).body.organization.kind).toBe('school')
+    expect((await signup('a@gmail.com', 'work')).body.error.code).toBe('domain_not_allowed')
+    expect((await signup('new@company.example', 'area')).body.error.code).toBe('invalid_request')
   })
 
   it('참가자 초대를 연 시즌: 초대장 만들기와 거두기', async () => {

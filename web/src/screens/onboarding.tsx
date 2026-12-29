@@ -118,26 +118,76 @@ export function StartScreen(p: {
 
 // ─── S02 인증 방식 ───────────────────────────────────────
 
-/** 모집 지역이 있는 시즌은 일하는 사람(회사 메일)과 사는 사람(운영자가 확인하고 보낸 링크)만 받습니다. */
-export function AuthRouteScreen(p: { recruitArea: string | null; onBack: () => void; onSelect: (route: Route) => void }) {
+export function AuthRouteScreen(p: { onBack: () => void; onSelect: (route: Route) => void }) {
   return (
     <Screen top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}>
       <Body gap={32}>
         <Title>{'어떻게\n오셨어요?'}</Title>
         <Stack gap={12}>
-          {p.recruitArea ? (
-            <>
-              <ChoiceCard title={`${p.recruitArea}에서 일해요`} sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
-              <ChoiceCard title={`${p.recruitArea}에 살아요`} sub="운영자에게 받은 링크로 확인해요" onClick={() => p.onSelect('invite')} />
-            </>
-          ) : (
-            <>
-              <ChoiceCard title="IT 업계에서 일해요" sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
-              <ChoiceCard title="이공계 대학에 다녀요" sub="학교 이메일로 확인해요" onClick={() => p.onSelect('school')} />
-              <ChoiceCard title="초대받아서 왔어요" sub="초대 코드로 확인해요" onClick={() => p.onSelect('invite')} />
-            </>
-          )}
+          <ChoiceCard title="IT 업계에서 일해요" sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
+          <ChoiceCard title="이공계 대학에 다녀요" sub="학교 이메일로 확인해요" onClick={() => p.onSelect('school')} />
+          <ChoiceCard title="초대받아서 왔어요" sub="초대 코드로 확인해요" onClick={() => p.onSelect('invite')} />
         </Stack>
+      </Body>
+    </Screen>
+  )
+}
+
+// ─── S02 위치 확인(모집 지역이 있는 시즌) ─────────────────
+
+export type AreaState = 'ask' | 'checking' | 'outside' | 'imprecise' | 'denied' | 'unavailable'
+
+function areaCopy(state: AreaState, area: string): { title: string; lead: string } {
+  switch (state) {
+    case 'ask':
+    case 'checking':
+      return { title: `지금\n${area}에 계세요?`, lead: `${area}에서 일하거나 사는 분만 참가할 수 있어요. 회사나 집에 있을 때 확인해 주세요.` }
+    case 'outside':
+      return { title: `지금은 ${area}\n밖에 계세요`, lead: '회사나 집에 있을 때 다시 확인해 주세요.' }
+    case 'imprecise':
+      return { title: '위치가\n정확하지 않아요', lead: '휴대폰 설정에서 정확한 위치를 켜고 다시 확인해 주세요. 컴퓨터라면 휴대폰으로 해 보세요.' }
+    case 'denied':
+      return { title: '위치 권한이\n꺼져 있어요', lead: '브라우저 설정에서 이 사이트의 위치 권한을 허용하고 다시 확인해 주세요.' }
+    case 'unavailable':
+      return { title: '위치를\n찾지 못했어요', lead: '와이파이를 켜거나 창가로 옮겨서 다시 확인해 주세요.' }
+  }
+}
+
+export function AreaScreen(p: {
+  /** 모집 지역 이름. 예: '구디·가디' */
+  area: string
+  state: AreaState
+  onCheck: () => void
+  /** 단추 아래의 글자 단추(데모에서 건너뛰기) */
+  secondary?: { label: string; onClick: () => void }
+  onBack: () => void
+}) {
+  const copy = areaCopy(p.state, p.area)
+  const first = p.state === 'ask' || p.state === 'checking'
+  return (
+    <Screen
+      top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}
+      footer={
+        <>
+          <Fine align="center">위치 좌표는 이 기기에서만 쓰고 서버로 보내지 않아요.</Fine>
+          <Button onClick={p.onCheck} disabled={p.state === 'checking'}>
+            {p.state === 'checking' ? '확인하고 있어요' : first ? '현재 위치로 확인하기' : '다시 확인하기'}
+          </Button>
+          {p.secondary && (
+            <Button variant="text" onClick={p.secondary.onClick}>
+              {p.secondary.label}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <Body gap={12}>
+        <div role="status">
+          <Stack gap={12}>
+            <Title>{copy.title}</Title>
+            <Lead>{copy.lead}</Lead>
+          </Stack>
+        </div>
       </Body>
     </Screen>
   )
@@ -149,6 +199,7 @@ const EMAIL_COPY: Record<Route, { title: string; placeholder: string }> = {
   work: { title: '회사 이메일을\n알려 주세요', placeholder: 'name@company.example' },
   school: { title: '학교 이메일을\n알려 주세요', placeholder: 'name@school.example' },
   invite: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
+  area: { title: '이메일을\n알려 주세요', placeholder: 'name@example.com' },
 }
 
 /**
@@ -227,7 +278,9 @@ export function EmailScreen(p: {
               ? `${p.email}로 보냈어요. 10분 안에 넣어 주세요.`
               : login
                 ? '비밀번호 없이 메일로 받은 코드로 로그인해요.'
-                : '인증에만 써요. 다른 참가자에게는 보이지 않아요.'}
+                : p.route === 'area'
+                  ? '다른 참가자에게는 보이지 않아요. 회사 메일로 가입하면 같은 회사 사람을 후보에서 뺄 수 있어요.'
+                  : '인증에만 써요. 다른 참가자에게는 보이지 않아요.'}
           </Fine>
         </Stack>
       </Body>
@@ -916,7 +969,7 @@ export function ContactScreen(p: {
 // ─── S05 피하고 싶은 사람 ────────────────────────────────
 
 export function ExcludeScreen(p: {
-  /** 소속 인증이 없으면(초대 경로) null: 같은 소속 스위치를 숨깁니다 */
+  /** 소속 인증이 없으면(초대 경로, 개인 메일) null: 같은 소속 스위치를 숨깁니다 */
   orgKind: OrganizationKind | null
   excludeSameOrg: boolean
   phone: string

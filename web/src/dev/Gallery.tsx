@@ -19,6 +19,8 @@ import { HomeScreen, InviteScreen, MeScreen, ScheduleSheet, type HomeDates } fro
 import { ContactRevealScreen, FeedbackScreen, RematchScreen, ReportSheet, ResultScreen } from '../screens/match'
 import {
   AgeScreen,
+  AreaScreen,
+  type AreaState,
   AuthRouteScreen,
   ContactScreen,
   CrushScreen,
@@ -92,12 +94,17 @@ function useTabs(): (t: Tab) => void {
 
 function S01() {
   const go = useGo()
-  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02')} onLogin={() => go('S02b')} onRules={() => go('S08b')} />
+  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02-area')} onLogin={() => go('S02b')} onRules={() => go('S08b')} />
 }
 
 function S02() {
   const go = useGo()
-  return <AuthRouteScreen recruitArea={AREA} onBack={() => go('S01')} onSelect={() => go('S02b')} />
+  return <AuthRouteScreen onBack={() => go('S01')} onSelect={() => go('S02b')} />
+}
+
+function S02Area({ state = 'ask' }: { state?: AreaState }) {
+  const go = useGo()
+  return <AreaScreen area={AREA} state={state} onCheck={() => go('S02b')} onBack={() => go('S01')} />
 }
 
 function S02b() {
@@ -107,7 +114,7 @@ function S02b() {
   const [code, setCode] = useState('')
   return (
     <EmailScreen
-      route="work"
+      route="area"
       stage={stage}
       email={email}
       code={code}
@@ -116,7 +123,7 @@ function S02b() {
       onSend={() => setStage('code')}
       onVerify={() => go('S02c')}
       onResend={noop}
-      onBack={() => (stage === 'code' ? setStage('email') : go('S02'))}
+      onBack={() => (stage === 'code' ? setStage('email') : go('S02-area'))}
     />
   )
 }
@@ -584,7 +591,12 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
     group: '가입과 참가 신청',
     items: [
       { id: 'S01', name: '시작', path: paths.start, render: () => <S01 /> },
-      { id: 'S02', name: '인증 방식', path: paths.join, render: () => <S02 /> },
+      { id: 'S02-area', name: '위치 확인', path: paths.join, added: true, render: () => <S02Area /> },
+      { id: 'S02-area-outside', name: '위치 확인 (지역 밖)', path: paths.join, added: true, render: () => <S02Area state="outside" /> },
+      { id: 'S02-area-imprecise', name: '위치 확인 (오차가 큼)', path: paths.join, added: true, render: () => <S02Area state="imprecise" /> },
+      { id: 'S02-area-denied', name: '위치 확인 (권한 꺼짐)', path: paths.join, added: true, render: () => <S02Area state="denied" /> },
+      { id: 'S02-area-unavailable', name: '위치 확인 (찾지 못함)', path: paths.join, added: true, render: () => <S02Area state="unavailable" /> },
+      { id: 'S02', name: '인증 방식 (모집 지역이 없는 시즌)', path: paths.join, render: () => <S02 /> },
       { id: 'S02b', name: '이메일 인증 (코드 입력 단계 추가)', path: paths.joinEmail, render: () => <S02b /> },
       { id: 'S02c', name: '본인 인증', path: paths.verify, render: () => <S02c /> },
       { id: 'S03', name: '나이대', path: paths.age, render: () => <S03 /> },

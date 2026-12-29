@@ -95,6 +95,15 @@ function myMatchFor(s: MockState): MyMatch {
   return s.match
 }
 
+/** 개인 메일 도메인. 나머지는 모두 허용 목록에 있는 회사·학교로 봅니다. */
+const isPersonalMail = (email: string) => ['gmail.com', 'naver.com', 'daum.net', 'kakao.com'].includes(email.split('@')[1]!.toLowerCase())
+
+function organizationOf(route: Schemas['Route'] | undefined, email: string): Schemas['Organization'] | null {
+  if (route === 'work' || (route === 'area' && !isPersonalMail(email))) return { kind: 'company', name: '예시 주식회사' }
+  if (route === 'school') return { kind: 'school', name: '예시대학교' }
+  return null
+}
+
 // ─── 엔드포인트 ──────────────────────────────────────────
 
 export const handlers = [
@@ -127,23 +136,16 @@ export const handlers = [
       return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
     }
     if (b.intent === 'signup' && !b.route) return badRequest()
-    if (b.intent === 'signup' && b.route === 'school' && s.season.recruit_area) {
-      return fail(422, 'domain_not_allowed', '이번 시즌은 학교 메일로 가입할 수 없어요.')
-    }
-    const domain = b.email.split('@')[1]!.toLowerCase()
-    if (b.intent === 'signup' && b.route !== 'invite' && ['gmail.com', 'naver.com', 'daum.net', 'kakao.com'].includes(domain)) {
+    // 모집 지역이 있는 시즌은 위치 확인과 초대만, 없는 시즌은 위치 확인을 뺀 나머지만
+    if (b.intent === 'signup' && b.route !== 'invite' && (b.route === 'area') !== (s.season.recruit_area !== null)) return badRequest()
+    if (b.intent === 'signup' && (b.route === 'work' || b.route === 'school') && isPersonalMail(b.email)) {
       return fail(422, 'domain_not_allowed', '회사나 학교 메일로만 가입할 수 있어요.')
     }
     const id = uuid()
     const expires = new Date(Date.now() + 10 * 60_000).toISOString()
     s.challenges[id] = { email: b.email, intent: b.intent, route: b.route, invite_code: b.invite_code, expires_at: expires }
     save()
-    const organization =
-      b.intent === 'signup' && b.route === 'work'
-        ? { kind: 'company' as const, name: '예시 주식회사' }
-        : b.intent === 'signup' && b.route === 'school'
-          ? { kind: 'school' as const, name: '예시대학교' }
-          : null
+    const organization = b.intent === 'signup' ? organizationOf(b.route, b.email) : null
     return json({ challenge_id: id, expires_at: expires, resend_after_seconds: 60, organization }, 202)
   }),
   http.post(`${API}/auth/email/verify`, async ({ request }) => {
@@ -161,12 +163,7 @@ export const handlers = [
       signIn(s, {
         email: c.email,
         route: c.route ?? 'work',
-        organization:
-          c.route === 'work'
-            ? { kind: 'company', name: '예시 주식회사' }
-            : c.route === 'school'
-              ? { kind: 'school', name: '예시대학교' }
-              : null,
+        organization: organizationOf(c.route, c.email),
         identity: { verified: false, gender: null, birth_year: null },
         consents: [],
         created_at: now(),

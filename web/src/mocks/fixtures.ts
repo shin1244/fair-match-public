@@ -9,6 +9,7 @@ import type {
   MyMatch,
   Phase,
   PhotoRef,
+  RecruitArea,
   Season,
   SurveyQuestion,
 } from '../api/types'
@@ -50,13 +51,23 @@ function seoulAt(now: Date, days: number, hour: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:00:00+09:00`
 }
 
+/** 시즌 1 모집 지역. 역 좌표는 위키백과와 OpenStreetMap, 반지름은 가설 값입니다. 독산역은 가산동 3단지 남쪽을 넣으려고 더했습니다. */
+export const RECRUIT_AREA: RecruitArea = {
+  name: '구디·가디',
+  zones: [
+    { name: '구로디지털단지역', latitude: 37.4853, longitude: 126.9016, radius_m: 1500 },
+    { name: '가산디지털단지역', latitude: 37.4817, longitude: 126.8825, radius_m: 1500 },
+    { name: '독산역', latitude: 37.4656, longitude: 126.8897, radius_m: 1000 },
+  ],
+}
+
 export function makeSeason(phase: Phase, over: Partial<Season> = {}): Season {
   return {
     id: 1,
     name: 'SEASON 01',
     phase,
     candidates_k: 8,
-    recruit_area: '구디·가디',
+    recruit_area: RECRUIT_AREA,
     invites_open: false,
     region_scope: [
       { sido_code: '11', sido_name: '서울특별시' },

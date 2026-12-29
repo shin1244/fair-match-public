@@ -117,7 +117,10 @@ export interface paths {
          *
          *     - `intent: signup` 이고 `route` 가 `work`/`school` 이면 메일 도메인이 허용 목록(org_domains)에 있어야 합니다.
          *       목록의 도메인과 정확히 같아야 하고, 하위 도메인(예: 학과 메일)은 목록에 따로 있어야 합니다.
-         *       허용 목록에 없으면 `422 domain_not_allowed` 입니다. 시즌에 `recruit_area` 가 있으면 `school` 도 같은 오류입니다.
+         *       허용 목록에 없으면 `422 domain_not_allowed` 입니다.
+         *     - `route: area` 는 클라이언트가 기기에서 위치를 확인한 뒤에 씁니다. 메일 도메인은 제한하지 않고,
+         *       허용 목록에 있는 도메인이면 소속도 함께 인증합니다. 서버는 좌표를 받지 않으므로 위치를 다시 검사하지 않습니다.
+         *     - 시즌에 `recruit_area` 가 있으면 `area` 와 `invite` 만, 없으면 `area` 를 뺀 나머지만 받습니다. 어긋나면 `400 invalid_request` 입니다.
          *     - `route: invite` 이면 `invite_code` 가 유효해야 하고 메일 도메인은 보지 않습니다.
          *     - 이미 가입한 메일인지는 이 단계에서 알려 주지 않습니다. 코드를 확인한 뒤에 알려 줍니다.
          */
@@ -972,10 +975,10 @@ export interface components {
          */
         Gender: "male" | "female";
         /**
-         * @description 가입 경로. IT 업계 재직(회사 메일), 이공계 대학 재학(학교 메일), 초대
+         * @description 가입 경로. IT 업계 재직(회사 메일), 이공계 대학 재학(학교 메일), 초대, 모집 지역 안에서 위치 확인
          * @enum {string}
          */
-        Route: "work" | "school" | "invite";
+        Route: "work" | "school" | "invite" | "area";
         /**
          * @description - recruiting: 모집. 참가 신청, 설문, 초대
          *     - browsing: 후보 둘러보기와 관심 보내기(관심 마감까지)
@@ -1011,6 +1014,22 @@ export interface components {
             /** @example 주말엔 집에서 */
             tag: string;
         };
+        /** @description 위치 확인은 클라이언트가 기기 안에서 하고 좌표를 서버로 보내지 않습니다. 원 하나에만 들어도 통과입니다. */
+        RecruitArea: {
+            /** @example 구디·가디 */
+            name: string;
+            zones: components["schemas"]["AreaZone"][];
+        };
+        AreaZone: {
+            /** @example 구로디지털단지역 */
+            name: string;
+            /** @example 37.4853 */
+            latitude: number;
+            /** @example 126.9016 */
+            longitude: number;
+            /** @example 1500 */
+            radius_m: number;
+        };
         Season: {
             id: number;
             /** @example SEASON 01 */
@@ -1022,12 +1041,10 @@ export interface components {
              */
             candidates_k: number;
             /**
-             * @description 모집 지역 이름. 있으면 이 지역에서 일하거나 사는 사람만 받습니다. 일하는 사람은 회사 메일로,
-             *     사는 사람은 운영자가 확인하고 보낸 초대 링크로 가입하며 `school` 경로는 받지 않습니다.
+             * @description 모집 지역. 있으면 가입할 때 현재 위치가 이 안인지 확인하고, `area` 와 `invite` 경로만 받습니다.
              *     null 이면 모집 지역을 따로 두지 않습니다.
-             * @example 구디·가디
              */
-            recruit_area: string | null;
+            recruit_area: components["schemas"]["RecruitArea"] | null;
             /** @description 참가자가 친구를 초대할 수 있는지. false 면 초대장은 운영자만 만듭니다. */
             invites_open: boolean;
             /** @description 주로 지내는 곳으로 고를 수 있는 시도 */
@@ -1142,7 +1159,7 @@ export interface components {
              * @example 60
              */
             resend_after_seconds: number;
-            /** @description 회사·학교 경로일 때 메일 도메인으로 찾은 소속 */
+            /** @description 회사·학교·위치 확인 경로일 때 메일 도메인으로 찾은 소속 */
             organization?: components["schemas"]["Organization"] | null;
         };
         EmailVerifyRequest: {

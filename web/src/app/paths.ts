@@ -4,7 +4,7 @@ export const paths = {
   start: '/', // S01
   login: '/login', // S01 '이미 가입했어요' → 가입한 메일로 코드 받기
   join: '/join', // S02
-  joinEmail: '/join/email', // S02b (?route=work|school|invite)
+  joinEmail: '/join/email', // S02b (?route=work|school|invite|area)
   invite: (code: string) => `/i/${code}`, // 초대 링크 → S02b
   verify: '/join/verify', // S02c
   age: '/join/age', // S03

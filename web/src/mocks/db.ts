@@ -28,7 +28,7 @@ type Report = components['schemas']['Report']
 export interface Challenge {
   email: string
   intent: 'signup' | 'login'
-  route?: 'work' | 'school' | 'invite'
+  route?: 'work' | 'school' | 'invite' | 'area'
   invite_code?: string
   expires_at: string
 }
