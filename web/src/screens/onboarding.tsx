@@ -63,7 +63,9 @@ function OnboardingTop({ step, onBack, onRules }: { step: number; onBack?: () =>
 
 export function StartScreen(p: {
   seasonName: string
-  /** 예: '서울·경기·인천 · 12월 27일 (일)까지 모집해요' */
+  /** 모집 지역. 예: '구디·가디'. 따로 정하지 않은 시즌이면 null */
+  recruitArea: string | null
+  /** 예: '구디·가디 · 12월 27일 (일)까지 모집해요' */
   recruitNote: string
   onJoin: () => void
   onLogin: () => void
@@ -105,7 +107,9 @@ export function StartScreen(p: {
         />
         <Stack gap={12} style={{ paddingTop: 24 }}>
           <Title size={44}>{'한 시즌,\n한 사람.'}</Title>
-          <Lead>{'IT 업계 사람들과 이공계 대학생,\n그리고 그 친구들의 비영리 소개팅'}</Lead>
+          <Lead>
+            {p.recruitArea ? `${p.recruitArea}에서 일하거나 사는\n사람들의 비영리 소개팅` : 'IT 업계 사람들과 이공계 대학생,\n그리고 그 친구들의 비영리 소개팅'}
+          </Lead>
         </Stack>
       </Body>
     </Screen>
@@ -114,15 +118,25 @@ export function StartScreen(p: {
 
 // ─── S02 인증 방식 ───────────────────────────────────────
 
-export function AuthRouteScreen(p: { onBack: () => void; onSelect: (route: Route) => void }) {
+/** 모집 지역이 있는 시즌은 일하는 사람(회사 메일)과 사는 사람(운영자가 확인하고 보낸 링크)만 받습니다. */
+export function AuthRouteScreen(p: { recruitArea: string | null; onBack: () => void; onSelect: (route: Route) => void }) {
   return (
     <Screen top={<OnboardingTop step={PROGRESS.auth} onBack={p.onBack} />}>
       <Body gap={32}>
         <Title>{'어떻게\n오셨어요?'}</Title>
         <Stack gap={12}>
-          <ChoiceCard title="IT 업계에서 일해요" sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
-          <ChoiceCard title="이공계 대학에 다녀요" sub="학교 이메일로 확인해요" onClick={() => p.onSelect('school')} />
-          <ChoiceCard title="초대받아서 왔어요" sub="초대 코드로 확인해요" onClick={() => p.onSelect('invite')} />
+          {p.recruitArea ? (
+            <>
+              <ChoiceCard title={`${p.recruitArea}에서 일해요`} sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
+              <ChoiceCard title={`${p.recruitArea}에 살아요`} sub="운영자에게 받은 링크로 확인해요" onClick={() => p.onSelect('invite')} />
+            </>
+          ) : (
+            <>
+              <ChoiceCard title="IT 업계에서 일해요" sub="회사 이메일로 확인해요" onClick={() => p.onSelect('work')} />
+              <ChoiceCard title="이공계 대학에 다녀요" sub="학교 이메일로 확인해요" onClick={() => p.onSelect('school')} />
+              <ChoiceCard title="초대받아서 왔어요" sub="초대 코드로 확인해요" onClick={() => p.onSelect('invite')} />
+            </>
+          )}
         </Stack>
       </Body>
     </Screen>

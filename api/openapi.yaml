@@ -155,7 +155,7 @@ paths:
 
         - `intent: signup` 이고 `route` 가 `work`/`school` 이면 메일 도메인이 허용 목록(org_domains)에 있어야 합니다.
           목록의 도메인과 정확히 같아야 하고, 하위 도메인(예: 학과 메일)은 목록에 따로 있어야 합니다.
-          허용 목록에 없으면 `422 domain_not_allowed` 입니다.
+          허용 목록에 없으면 `422 domain_not_allowed` 입니다. 시즌에 `recruit_area` 가 있으면 `school` 도 같은 오류입니다.
         - `route: invite` 이면 `invite_code` 가 유효해야 하고 메일 도메인은 보지 않습니다.
         - 이미 가입한 메일인지는 이 단계에서 알려 주지 않습니다. 코드를 확인한 뒤에 알려 줍니다.
       security: []
@@ -1036,7 +1036,7 @@ paths:
       summary: 초대장 만들기 (S07 '링크 복사')
       description: |
         초대장 한 장은 한 사람만 쓸 수 있습니다. 성별마다 한도가 있고(부족한 성별 3장, 넘치는 성별 1장),
-        한도를 넘으면 `409 quota_exceeded` 입니다.
+        한도를 넘으면 `409 quota_exceeded` 입니다. 시즌의 `invites_open` 이 false 면 `409 phase_closed` 입니다.
       requestBody:
         required: true
         content:
@@ -1363,7 +1363,7 @@ components:
     # ─── 시즌 ───────────────────────────────────────────────────────────
     Season:
       type: object
-      required: [id, name, phase, candidates_k, region_scope, schedule, stats]
+      required: [id, name, phase, candidates_k, recruit_area, invites_open, region_scope, schedule, stats]
       properties:
         id: { type: integer }
         name:
@@ -1374,9 +1374,19 @@ components:
           type: integer
           description: 한 사람에게 배정하는 후보 수
           examples: [8]
+        recruit_area:
+          type: [string, 'null']
+          description: |
+            모집 지역 이름. 있으면 이 지역에서 일하거나 사는 사람만 받습니다. 일하는 사람은 회사 메일로,
+            사는 사람은 운영자가 확인하고 보낸 초대 링크로 가입하며 `school` 경로는 받지 않습니다.
+            null 이면 모집 지역을 따로 두지 않습니다.
+          examples: ['구디·가디']
+        invites_open:
+          type: boolean
+          description: 참가자가 친구를 초대할 수 있는지. false 면 초대장은 운영자만 만듭니다.
         region_scope:
           type: array
-          description: 참가할 수 있는 시도
+          description: 주로 지내는 곳으로 고를 수 있는 시도
           items:
             type: object
             required: [sido_code, sido_name]

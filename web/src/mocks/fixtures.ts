@@ -56,6 +56,8 @@ export function makeSeason(phase: Phase, over: Partial<Season> = {}): Season {
     name: 'SEASON 01',
     phase,
     candidates_k: 8,
+    recruit_area: '구디·가디',
+    invites_open: false,
     region_scope: [
       { sido_code: '11', sido_name: '서울특별시' },
       { sido_code: '41', sido_name: '경기도' },

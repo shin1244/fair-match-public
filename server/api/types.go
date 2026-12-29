@@ -20,6 +20,8 @@ type Season struct {
 	Name        string         `json:"name"`
 	Phase       string         `json:"phase"` // recruiting, browsing, ranking, announced, closed
 	CandidatesK int            `json:"candidates_k"`
+	RecruitArea *string        `json:"recruit_area"` // 모집 지역 이름. 없으면 null
+	InvitesOpen bool           `json:"invites_open"` // 참가자가 친구를 초대할 수 있는지
 	RegionScope []SidoScope    `json:"region_scope"`
 	Schedule    SeasonSchedule `json:"schedule"`
 	Stats       SeasonStats    `json:"stats"`

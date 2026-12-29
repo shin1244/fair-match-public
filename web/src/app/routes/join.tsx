@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { redirect, useLoaderData, useNavigate, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import type { Route } from '../../api/types'
-import { scopeLabel } from '../../logic/distance'
+import { recruitLabel } from '../../logic/distance'
 import { formatSeoul } from '../../logic/time'
 import { MessageScreen } from '../../screens/message'
 import { AuthRouteScreen, EmailScreen, StartScreen } from '../../screens/onboarding'
@@ -23,12 +23,13 @@ export function StartRoute() {
   const { open } = useSheet()
   const invite = params.get('invite')
   const note = recruitOpen(season)
-    ? `${scopeLabel(season)} · ${formatSeoul(season.schedule.recruit_ends_at, 'date')}까지 모집해요`
+    ? `${recruitLabel(season)} · ${formatSeoul(season.schedule.recruit_ends_at, 'date')}까지 모집해요`
     : '이번 시즌 모집은 끝났어요. 다음 시즌에 만나요.'
   return (
     <>
       <StartScreen
         seasonName={season.name}
+        recruitArea={season.recruit_area}
         recruitNote={note}
         onJoin={() => navigate(invite ? `${paths.joinEmail}?route=invite&code=${encodeURIComponent(invite)}` : paths.join)}
         onLogin={() => navigate(paths.login)}
@@ -42,15 +43,17 @@ export function StartRoute() {
 // ─── S02 인증 방식 ───────────────────────────────────────
 
 export function AuthRouteRoute() {
+  const { recruit_area } = useSeason()
   const navigate = useNavigate()
   const back = useBack()
-  return <AuthRouteScreen onBack={() => back(paths.start)} onSelect={(route) => navigate(`${paths.joinEmail}?route=${route}`)} />
+  return <AuthRouteScreen recruitArea={recruit_area} onBack={() => back(paths.start)} onSelect={(route) => navigate(`${paths.joinEmail}?route=${route}`)} />
 }
 
 // ─── S02b 메일 인증 ──────────────────────────────────────
 
 /** 가입(/join/email?route=&code=)과 로그인(/login)이 같은 화면을 씁니다. */
 export function EmailRoute({ mode }: { mode: 'signup' | 'login' }) {
+  const season = useSeason()
   const navigate = useNavigate()
   const back = useBack()
   const [params] = useSearchParams()
@@ -65,8 +68,12 @@ export function EmailRoute({ mode }: { mode: 'signup' | 'login' }) {
   if (mode === 'signup' && route === 'invite' && !inviteCode) {
     return (
       <MessageScreen
-        title={'초대 링크로\n들어와 주세요'}
-        lead="친구에게 받은 초대 링크를 누르면 이 단계로 바로 이어져요. 초대장은 한 장에 한 사람만 쓸 수 있어요."
+        title={season.invites_open ? '초대 링크로\n들어와 주세요' : '받은 링크로\n들어와 주세요'}
+        lead={
+          season.invites_open
+            ? '친구에게 받은 초대 링크를 누르면 이 단계로 바로 이어져요. 초대장은 한 장에 한 사람만 쓸 수 있어요.'
+            : '운영자에게 받은 링크를 누르면 이 단계로 바로 이어져요. 링크는 한 사람만 쓸 수 있어요.'
+        }
         onBack={() => back(paths.join)}
         secondary={{ label: '다른 방법 고르기', onClick: () => navigate(paths.join, { replace: true }) }}
       />
@@ -135,15 +142,18 @@ export async function inviteLoader({ params }: LoaderFunctionArgs) {
 
 export function InviteRoute() {
   const { found } = useLoaderData<typeof inviteLoader>()
+  const { invites_open } = useSeason()
   const navigate = useNavigate()
   return (
     <MessageScreen
       eyebrow="INVITATION"
-      title={'쓸 수 없는\n초대장이에요'}
+      title={invites_open ? '쓸 수 없는\n초대장이에요' : '쓸 수 없는\n링크예요'}
       lead={
-        found
-          ? '이미 쓴 초대장이거나 초대한 사람이 거둔 초대장이에요. 초대장은 한 장에 한 사람만 쓸 수 있어요.'
-          : '주소가 잘못됐어요. 친구에게 받은 링크를 다시 눌러 주세요.'
+        !found
+          ? '주소가 잘못됐어요. 받은 링크를 다시 눌러 주세요.'
+          : invites_open
+            ? '이미 쓴 초대장이거나 초대한 사람이 거둔 초대장이에요. 초대장은 한 장에 한 사람만 쓸 수 있어요.'
+            : '이미 쓴 링크이거나 운영자가 거둔 링크예요. 링크는 한 사람만 쓸 수 있어요.'
       }
       primary={{ label: '처음으로', onClick: () => navigate(paths.start, { replace: true }) }}
     />

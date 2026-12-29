@@ -102,10 +102,11 @@ describe('homeState: 참가하지 못하게 된 사람', () => {
 })
 
 describe('homeState: 참가 확정', () => {
-  it('모집 중', () => {
-    expect(homeState(makeSeason('recruiting'), makeEntry(), BEFORE_RECRUIT_END)).toEqual({
+  it.each([true, false])('모집 중(초대를 연 시즌: %s)', (open) => {
+    expect(homeState(makeSeason('recruiting', { invites_open: open }), makeEntry(), BEFORE_RECRUIT_END)).toEqual({
       kind: 'recruiting',
       recruitEndsAt: SCHEDULE.recruit_ends_at,
+      canInvite: open,
     })
   })
 

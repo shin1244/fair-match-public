@@ -19,6 +19,8 @@ const season: Season = {
   name: 'SEASON 01',
   phase: 'browsing',
   candidates_k: 8,
+  recruit_area: null,
+  invites_open: true,
   region_scope: [],
   schedule: {
     recruit_ends_at: '2026-12-27T21:00:00+09:00',
@@ -41,7 +43,7 @@ describe('홈 날짜', () => {
     expect(d.announce).toBe('1월 3일 (일) 오후 8시')
   })
   it('모집 중이면 모집 마감까지, 기다리는 상태면 없음', () => {
-    expect(homeDates(season, { kind: 'recruiting', recruitEndsAt: '' }, kst('2026-12-27T09:00:00')).dday).toBe('D-day')
+    expect(homeDates(season, { kind: 'recruiting', recruitEndsAt: '', canInvite: true }, kst('2026-12-27T09:00:00')).dday).toBe('D-day')
     expect(homeDates(season, { kind: 'waiting_announce', announceAt: '' }, kst('2026-12-28T09:00:00')).dday).toBeNull()
   })
 })

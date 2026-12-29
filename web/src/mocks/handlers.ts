@@ -127,6 +127,9 @@ export const handlers = [
       return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
     }
     if (b.intent === 'signup' && !b.route) return badRequest()
+    if (b.intent === 'signup' && b.route === 'school' && s.season.recruit_area) {
+      return fail(422, 'domain_not_allowed', '이번 시즌은 학교 메일로 가입할 수 없어요.')
+    }
     const domain = b.email.split('@')[1]!.toLowerCase()
     if (b.intent === 'signup' && b.route !== 'invite' && ['gmail.com', 'naver.com', 'daum.net', 'kakao.com'].includes(domain)) {
       return fail(422, 'domain_not_allowed', '회사나 학교 메일로만 가입할 수 있어요.')
@@ -644,6 +647,7 @@ export const handlers = [
       within(s, 'recruit', async () => {
         const b = await body<{ gender: 'male' | 'female' }>(request)
         if (!b || !['male', 'female'].includes(b.gender)) return badRequest()
+        if (!s.season.invites_open) return phaseClosed()
         const quota = inviteOverview(s).quotas.find((q) => q.gender === b.gender)!
         if (quota.remaining <= 0) return fail(409, 'quota_exceeded', '이 성별 초대장을 다 썼어요.')
         const code = inviteCode(nextId())
