@@ -83,8 +83,8 @@ type Service interface {
 	// ─── 매칭 결과 ───
 	GetMyMatch(ctx context.Context, c Caller, seasonID int) (*MyMatch, error)
 	RespondToMatch(ctx context.Context, c Caller, matchID int64, in MatchResponseInput) (*MyMatch, error)
-	GetFeedback(ctx context.Context, c Caller, matchID int64) (*Feedback, error)
-	PutFeedback(ctx context.Context, c Caller, matchID int64, in FeedbackInput) (*Feedback, error)
+	GetFeedback(ctx context.Context, c Caller, seasonID int) (*Feedback, error)
+	PutFeedback(ctx context.Context, c Caller, seasonID int, in FeedbackInput) (*Feedback, error)
 	GetPhotoResult(ctx context.Context, c Caller, seasonID int) (*PhotoResult, error)
 
 	// ─── 신고 ───

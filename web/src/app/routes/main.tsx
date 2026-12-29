@@ -28,13 +28,18 @@ export async function homeLoader() {
     const i = firstUnanswered(survey.questions, answers.answers.map((a) => a.question_key))
     surveyNumber = i >= 0 ? i + 1 : 1
   }
-  const photoResult =
-    season.phase === 'announced' && entry?.status === 'ready' ? await unwrap(api.GET('/seasons/{season_id}/photo-result', { params: { path: sid(season) } })) : null
-  return { entry, name: profile.display_name, surveyNumber, photoResultAt: photoResult?.available_at ?? null }
+  const [photoResult, feedback] =
+    season.phase === 'announced' && entry?.status === 'ready'
+      ? await Promise.all([
+          unwrap(api.GET('/seasons/{season_id}/photo-result', { params: { path: sid(season) } })),
+          unwrap(api.GET('/seasons/{season_id}/feedback', { params: { path: sid(season) } })),
+        ])
+      : [null, null]
+  return { entry, name: profile.display_name, surveyNumber, photoResultAt: photoResult?.available_at ?? null, feedbackAt: feedback?.available_at ?? null }
 }
 
 export function HomeRoute() {
-  const { entry, name, surveyNumber, photoResultAt } = useLoaderData<typeof homeLoader>()
+  const { entry, name, surveyNumber, photoResultAt, feedbackAt } = useLoaderData<typeof homeLoader>()
   const season = useSeason()
   const navigate = useNavigate()
   const tabs = useTabs()
@@ -42,6 +47,7 @@ export function HomeRoute() {
   const now = new Date()
   const state = homeState(season, entry, now)
   const action = homeActionPath(state, surveyNumber)
+  const opened = (at: string | null) => at !== null && now.getTime() >= Date.parse(at)
   return (
     <>
       <HomeScreen
@@ -52,7 +58,8 @@ export function HomeRoute() {
         scheduleNote={`발표 ${formatSeoul(season.schedule.announce_at, 'date')}`}
         onAction={() => action && navigate(action)}
         onSchedule={() => open('schedule')}
-        onPhotoResult={photoResultAt && now.getTime() >= Date.parse(photoResultAt) ? () => navigate(paths.photoResult) : undefined}
+        onPhotoResult={opened(photoResultAt) ? () => navigate(paths.photoResult) : undefined}
+        onFeedback={opened(feedbackAt) ? () => navigate(paths.feedback) : undefined}
         onTab={tabs}
       />
       <ScheduleSheet open={sheet === 'schedule'} title={`${season.name} 일정`} items={scheduleItems(season, now)} statsNote={statsNote(season)} onClose={close} />

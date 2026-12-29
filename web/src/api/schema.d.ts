@@ -750,23 +750,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/matches/{match_id}/feedback": {
+    "/seasons/{season_id}/feedback": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                match_id: components["parameters"]["MatchId"];
+                season_id: components["parameters"]["SeasonId"];
             };
             cookie?: never;
         };
         /**
          * 피드백 설문 (S16)
-         * @description 연락처가 열린 쌍의 두 사람만, 연락처가 열린 날부터 시즌의 feedback_after(기본 14일) 뒤에 답할 수 있습니다.
+         * @description 참가를 확정한 사람이면 짝을 찾지 못했어도 답할 수 있습니다. `available_at` 부터 시즌 정리(`purge_at`) 전까지 엽니다.
+         *
+         *     | 문항 | 묻는 사람 |
+         *     | --- | --- |
+         *     | `contacted`, `met` | 연락처가 열린 사람 |
+         *     | `meet_again` (이 분을 또 만나고 싶은지) | `met` 에 1(만났어요)로 답한 사람 |
+         *     | `rejoin` (다음 시즌에도 참여하고 싶은지), `comment` | 모두 |
          */
         get: operations["getFeedback"];
         /**
          * 피드백 답 저장 (S16, 한 화면 한 문항이라 일부만 보내도 됨)
-         * @description 답은 상대에게 보이지 않습니다.
+         * @description 답은 상대에게 보이지 않습니다. 둘 다 또 만나고 싶다고 답해도 서로 알리지 않습니다.
+         *     답에 따라 문항이 달라지므로 응답의 `questions` 로 화면을 이어 갑니다. `met` 을 1이 아닌 값으로 고치면 `meet_again` 의 답은 지웁니다.
+         *
+         *     - 지금 나에게 묻지 않는 문항: `400 invalid_request`
+         *     - `available_at` 전: `409 phase_closed`
          */
         put: operations["putFeedback"];
         post?: never;
@@ -1371,8 +1381,12 @@ export interface components {
             common_answers: components["schemas"]["CommonAnswer"][];
         };
         Feedback: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description 답할 수 있게 되는 시각. 연락처가 열렸으면 그날부터 시즌의 feedback_after(기본 14일) 뒤, 아니면 재매칭의 수락 마감입니다.
+             */
             available_at: string;
+            /** @description 지금 나에게 묻는 문항 */
             questions: {
                 /** @example contacted */
                 key: string;
@@ -2666,7 +2680,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                match_id: components["parameters"]["MatchId"];
+                season_id: components["parameters"]["SeasonId"];
             };
             cookie?: never;
         };
@@ -2690,7 +2704,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                match_id: components["parameters"]["MatchId"];
+                season_id: components["parameters"]["SeasonId"];
             };
             cookie?: never;
         };

@@ -10,6 +10,7 @@
 | 비공개 순위와 사진 고르기 | `PUT /seasons/{season_id}/ranking` |
 | 발표 | `GET /seasons/{season_id}/match` |
 | 수락·거절 | `POST /matches/{match_id}/response` |
+| 피드백 설문 | `GET /seasons/{season_id}/feedback`, `PUT /seasons/{season_id}/feedback` |
 | 가장 많이 고른 내 사진 | `GET /seasons/{season_id}/photo-result` |
 
 후보 목록에는 본인이 입력한 키와 체형이 들어갑니다. 연락처는 공개 조건이 충족된 뒤에만 매칭 상대에게 제공하는 설계입니다. 모의 응답은 실제 접근 권한을 검증하지 않습니다.

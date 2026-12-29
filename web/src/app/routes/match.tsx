@@ -172,21 +172,23 @@ export function MatchRoute() {
 // ─── S16 피드백 설문 ────────────────────────────────────
 
 export async function feedbackLoader() {
-  const { match } = await loadMatch()
-  if (!match.match) throw redirect(paths.match)
-  const feedback = await unwrap(api.GET('/matches/{match_id}/feedback', { params: { path: { match_id: match.match.id } } }))
-  return { matchId: match.match.id, feedback }
+  const season = await requireSeason()
+  if (season.phase !== 'announced') throw redirect(paths.home)
+  const feedback = await unwrap(api.GET('/seasons/{season_id}/feedback', { params: { path: sid(season) } }))
+  if (Date.now() < Date.parse(feedback.available_at)) throw redirect(paths.home)
+  return feedback
 }
 
 export function FeedbackRoute() {
-  const { matchId, feedback } = useLoaderData<typeof feedbackLoader>()
+  // 답에 따라 문항이 달라지므로(만났으면 '또 만나고 싶나요?') 저장할 때마다 응답으로 바꿉니다.
+  const [feedback, setFeedback] = useState(useLoaderData<typeof feedbackLoader>())
+  const season = useSeason()
   const navigate = useNavigate()
   const back = useBack()
   const questions = feedback.questions
-  const answered = new Map(feedback.answers.map((a) => [a.question_key, a]))
   const [index, setIndex] = useState(0)
-  const [values, setValues] = useState<Record<string, number | null>>(() => Object.fromEntries(feedback.answers.map((a) => [a.question_key, a.value ?? null])))
-  const [text, setText] = useState(() => questions.map((q) => answered.get(q.key)?.text ?? '').find((t) => t) ?? '')
+  const [picked, setPicked] = useState<number | null>(null)
+  const [text, setText] = useState(() => feedback.answers.find((a) => a.text)?.text ?? '')
   const [done, setDone] = useState(false)
   const { busy, error, run } = useRun()
   const q = questions[index]
@@ -202,11 +204,18 @@ export function FeedbackRoute() {
     )
   }
 
+  const go = (i: number, total: number) => {
+    setPicked(null)
+    if (i < total) setIndex(i)
+    else setDone(true)
+  }
   const save = (answer: { value?: number; text?: string }) =>
     run(async () => {
-      await unwrap(api.PUT('/matches/{match_id}/feedback', { params: { path: { match_id: matchId } }, body: { answers: [{ question_key: q.key, ...answer }] } }))
-      if (index + 1 < questions.length) setIndex(index + 1)
-      else setDone(true)
+      const next = await unwrap(
+        api.PUT('/seasons/{season_id}/feedback', { params: { path: sid(season) }, body: { answers: [{ question_key: q.key, ...answer }] } }),
+      )
+      setFeedback(next)
+      go(index + 1, next.questions.length)
     })
 
   return (
@@ -216,18 +225,18 @@ export function FeedbackRoute() {
       prompt={q.prompt}
       kind={q.kind}
       options={q.options ?? []}
-      selected={values[q.key] ?? null}
+      selected={picked ?? feedback.answers.find((a) => a.question_key === q.key)?.value ?? null}
       text={text}
       busy={busy}
       error={error}
       onSelect={(v) => {
         if (busy) return
-        setValues((o) => ({ ...o, [q.key]: v }))
+        setPicked(v)
         void save({ value: v })
       }}
       onText={setText}
-      onNext={() => (text.trim() ? void save({ text: text.trim() }) : index + 1 < questions.length ? setIndex(index + 1) : setDone(true))}
-      onBack={() => (index > 0 ? setIndex(index - 1) : back(paths.match))}
+      onNext={() => (text.trim() ? void save({ text: text.trim() }) : go(index + 1, questions.length))}
+      onBack={() => (index > 0 ? go(index - 1, questions.length) : back(paths.home))}
     />
   )
 }
