@@ -21,7 +21,7 @@ const AFTER_RANK_END = at('2027-01-02T22:00:00+09:00')
 describe('nextOnboardingStep', () => {
   it('화면 순서상 가장 앞의 단계를 고른다(서버 순서와 무관)', () => {
     expect(nextOnboardingStep(['contact', 'photos', 'age'])).toBe('age')
-    expect(nextOnboardingStep(['identity', 'consents'])).toBe('consents')
+    expect(nextOnboardingStep(['email', 'contact'])).toBe('contact')
     expect(nextOnboardingStep(['profile', 'survey'])).toBe('survey')
   })
 
@@ -63,13 +63,13 @@ describe('homeState: 참가하지 않은 사람', () => {
 describe('homeState: 참가 신청 중', () => {
   const onboarding = makeEntry({
     status: 'onboarding',
-    onboarding: { missing: ['photos', 'location'], complete: false },
+    onboarding: { missing: ['photos', 'survey'], complete: false },
   })
 
   it('모집 중이면 다음 단계로', () => {
     expect(homeState(makeSeason('recruiting'), onboarding, BEFORE_RECRUIT_END)).toEqual({
       kind: 'onboarding',
-      next: 'location',
+      next: 'survey',
       recruitEndsAt: SCHEDULE.recruit_ends_at,
     })
   })
@@ -102,11 +102,10 @@ describe('homeState: 참가하지 못하게 된 사람', () => {
 })
 
 describe('homeState: 참가 확정', () => {
-  it.each([true, false])('모집 중(초대를 연 시즌: %s)', (open) => {
-    expect(homeState(makeSeason('recruiting', { invites_open: open }), makeEntry(), BEFORE_RECRUIT_END)).toEqual({
+  it('모집 중', () => {
+    expect(homeState(makeSeason('recruiting'), makeEntry(), BEFORE_RECRUIT_END)).toEqual({
       kind: 'recruiting',
       recruitEndsAt: SCHEDULE.recruit_ends_at,
-      canInvite: open,
     })
   })
 

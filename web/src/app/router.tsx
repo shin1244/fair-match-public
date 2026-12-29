@@ -2,18 +2,18 @@
 import { useNavigate, type RouteObject } from 'react-router'
 import { MessageScreen } from '../screens/message'
 import { candidateLoader, CandidateRoute, candidatesLoader, CandidatesRoute, interestLoader, InterestRoute, rankingLoader, RankingRoute } from './routes/candidates'
-import { AuthRouteRoute, EmailRoute, inviteLoader, InviteRoute, StartRoute } from './routes/join'
-import { homeLoader, HomeRoute, invitesLoader, InvitesRoute, meLoader, MeRoute } from './routes/main'
+import { AreaRoute, inviteLoader, InviteRoute, PhoneRoute, signUpInfoLoader, SignUpInfoRoute, StartRoute } from './routes/join'
+import { homeLoader, HomeRoute, meLoader, MeRoute } from './routes/main'
 import { feedbackLoader, FeedbackRoute, matchLoader, MatchRoute } from './routes/match'
 import {
   ageLoader,
   AgeRoute,
+  consentLoader,
+  ConsentRoute,
   contactLoader,
   ContactRoute,
   crushLoader,
   CrushRoute,
-  distanceLoader,
-  DistanceRoute,
   excludeLoader,
   ExcludeRoute,
   introLoader,
@@ -22,8 +22,6 @@ import {
   PhotosRoute,
   surveyLoader,
   SurveyRoute,
-  verifyLoader,
-  VerifyRoute,
 } from './routes/onboarding'
 import { GuestOnly, keepOnSheet, Root, rootLoader, rootShouldRevalidate, RouteError, SignedIn } from './session'
 
@@ -56,9 +54,10 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: screens([
           { index: true, element: <StartRoute /> }, // S01
-          { path: 'login', element: <EmailRoute mode="login" /> },
-          { path: 'join', element: <AuthRouteRoute /> }, // S02
-          { path: 'join/email', element: <EmailRoute mode="signup" /> }, // S02b
+          { path: 'login', element: <PhoneRoute key="login" mode="login" /> },
+          { path: 'join', element: <AreaRoute /> }, // S02
+          { path: 'join/info', loader: signUpInfoLoader, element: <SignUpInfoRoute /> }, // S02b
+          { path: 'join/phone', element: <PhoneRoute key="signup" mode="signup" /> }, // S02c
           { path: 'i/:code', loader: inviteLoader, element: <InviteRoute /> },
         ]),
       },
@@ -66,9 +65,8 @@ export const routes: RouteObject[] = [
         element: <SignedIn />,
         errorElement: <RouteError />,
         children: screens([
-          { path: 'join/verify', loader: verifyLoader, element: <VerifyRoute /> }, // S02c
+          { path: 'join/consent', loader: consentLoader, element: <ConsentRoute /> },
           { path: 'join/age', loader: ageLoader, element: <AgeRoute /> }, // S03
-          { path: 'join/distance', loader: distanceLoader, element: <DistanceRoute /> }, // S03b
           { path: 'join/survey/:n', loader: surveyLoader, element: <SurveyRoute /> },
           { path: 'join/photos', loader: photosLoader, element: <PhotosRoute /> }, // S04
           { path: 'join/intro', loader: introLoader, element: <IntroRoute /> }, // S04b
@@ -76,7 +74,6 @@ export const routes: RouteObject[] = [
           { path: 'join/exclude', loader: excludeLoader, element: <ExcludeRoute /> }, // S05
           { path: 'join/crush', loader: crushLoader, element: <CrushRoute /> }, // S05b
           { path: 'home', loader: homeLoader, element: <HomeRoute /> }, // S06, S06b
-          { path: 'invite', loader: invitesLoader, element: <InvitesRoute /> }, // S07
           { path: 'me', loader: meLoader, element: <MeRoute /> }, // S15
           { path: 'candidates', loader: candidatesLoader, element: <CandidatesRoute /> }, // S08, S08d
           { path: 'candidates/interest', loader: interestLoader, element: <InterestRoute /> }, // S08c

@@ -1,6 +1,6 @@
 // 목 서버가 명세(api/openapi.yaml)대로 답하는지 확인합니다. 서버 쪽에는 같은 일을 하는
 // server/api/contract_test.go 가 있어서, 두 테스트가 통과하면 웹이 보는 응답과 서버 응답의 모양이 같습니다.
-// 엔드포인트 55개를 모두 한 번 이상 부르는지도 확인합니다.
+// 엔드포인트 48개를 모두 한 번 이상 부르는지도 확인합니다.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020'
@@ -8,6 +8,8 @@ import addFormats from 'ajv-formats'
 import { setupServer } from 'msw/node'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { demoToken } from '../app/demo'
+import { toE164 } from '../logic/signup'
 import { resetDb } from './db'
 import { handlers, MOCK } from './handlers'
 import type { ScenarioName } from './scenarios'
@@ -92,41 +94,34 @@ function start(name: ScenarioName) {
 
 const S = 1 // 목 서버의 시즌 번호
 
+/** 휴대폰 인증을 마친 새 번호 */
+const NEW_PHONE = demoToken('+821011112222')
+
+type Doc = { kind: string; version: string; required: boolean }
+
+/** 필수 동의만 한 가입 요청 */
+async function signUpBody() {
+  const docs = (await call('get', '/consents/current')).body.documents as Doc[]
+  const consents = docs.filter((d) => d.required).map(({ kind, version }) => ({ kind, version }))
+  return { id_token: NEW_PHONE, client: 'web', route: 'area', birth_date: '1996-04-12', gender: 'female', consents }
+}
+
 describe('목 서버가 명세대로 답한다', () => {
-  it('처음 온 사람: 가입, 동의, 본인 인증, 참가 신청을 끝까지', async () => {
+  it('처음 온 사람: 휴대폰 인증으로 가입하고 참가 신청을 끝까지', async () => {
     start('visitor')
     expect((await call('get', '/seasons/current')).status).toBe(200)
     expect((await call('get', '/me')).status).toBe(401)
-    expect((await call('get', '/consents/current')).body.documents.length).toBeGreaterThan(0)
-    expect((await call('get', '/invites/{code}', { code: 'ABCDEFGHJK' })).status).toBe(200)
+    expect((await call('get', '/invites/{code}', { code: 'ABCDEFGHJK' })).body.valid).toBe(true)
+    expect((await call('get', '/invites/{code}', { code: 'nope' })).status).toBe(404)
 
-    const wrongRoute = await call('post', '/auth/email/start', {}, { email: 'new@company.example', intent: 'signup', route: 'work' })
-    expect(wrongRoute.body.error.code).toBe('invalid_request')
-    const personal = await call('post', '/auth/email/start', {}, { email: 'a@gmail.com', intent: 'signup', route: 'area' })
-    expect(personal.body.organization).toBeNull()
-    const ch = await call('post', '/auth/email/start', {}, { email: 'new@company.example', intent: 'signup', route: 'area' })
-    expect(ch.status).toBe(202)
-    expect(ch.body.organization.kind).toBe('company')
-    expect((await call('post', '/auth/email/verify', {}, { challenge_id: ch.body.challenge_id, code: '000000', client: 'web' })).body.error.code).toBe('invalid_code')
-    const auth = await call('post', '/auth/email/verify', {}, { challenge_id: ch.body.challenge_id, code: MOCK.code, client: 'web' })
-    expect(auth.body.created).toBe(true)
-
-    expect((await call('post', '/seasons/{season_id}/entry', { season_id: S })).body.error.code).toBe('identity_required')
-    const docs = (await call('get', '/consents/current')).body.documents as { kind: string; version: string; required: boolean }[]
-    await call('post', '/me/consents', {}, { items: docs.map(({ kind, version }) => ({ kind, version })) })
-    const idv = await call('post', '/me/identity/start')
-    const me = await call('post', '/me/identity/complete', {}, { verification_id: idv.body.verification_id, provider_result: {} })
-    expect(me.body.identity.verified).toBe(true)
-    expect((await call('post', '/me/identity/start')).body.error.code).toBe('already_verified')
+    const auth = await call('post', '/auth/signup', {}, await signUpBody())
+    expect(auth.body).toMatchObject({ created: true, me: { route: 'area', gender: 'female', birth_year: 1996, email: null, company_domain: null } })
+    expect(auth.body.me.consents.map((c: Doc) => c.kind)).toEqual(['terms', 'privacy', 'adult'])
 
     expect((await call('post', '/seasons/{season_id}/entry', { season_id: S })).status).toBe(201)
     expect((await call('post', '/seasons/{season_id}/entry/complete', { season_id: S })).body.error.fields.length).toBeGreaterThan(0)
 
     await call('patch', '/seasons/{season_id}/entry', { season_id: S }, { birth_year_min: null, birth_year_max: null })
-    const regions = (await call('get', '/regions')).body.regions
-    await call('get', '/regions/{region_code}/reach', { region_code: regions[0].code })
-    await call('patch', '/seasons/{season_id}/entry', { season_id: S }, { region_code: regions[0].code, distance_level: 3 })
-
     const questions = (await call('get', '/seasons/{season_id}/survey', { season_id: S })).body.questions
     for (const q of questions) {
       await call('put', '/seasons/{season_id}/entry/survey/{question_key}', { season_id: S, question_key: q.key }, {
@@ -162,6 +157,11 @@ describe('목 서버가 명세대로 답한다', () => {
     expect((await call('get', '/me/profile')).body).toMatchObject(profile)
     expect((await call('put', '/me/contact', {}, { kind: 'phone', value: '02-123-4567' })).body.error.fields[0].field).toBe('value')
     await call('put', '/me/contact', {}, { kind: 'kakao', value: 'jimin' })
+    // 알림 메일이 없으면 참가를 확정하지 못합니다.
+    expect((await call('post', '/seasons/{season_id}/entry/complete', { season_id: S })).body.error.fields.map((f: { field: string }) => f.field)).toEqual(['email'])
+    expect((await call('patch', '/me', {}, { email: 'jimin@' })).body.error.fields[0].field).toBe('email')
+    expect((await call('patch', '/me', {}, { email: 'jimin@gmail.com' })).body.company_domain).toBeNull()
+    expect((await call('patch', '/me', {}, { email: 'Jimin@Example.com' })).body).toMatchObject({ email: 'jimin@example.com', company_domain: 'example.com' })
 
     const ex = await call('post', '/seasons/{season_id}/entry/exclusions', { season_id: S }, { phone: '010-1111-2222' })
     await call('get', '/seasons/{season_id}/entry/exclusions', { season_id: S })
@@ -174,39 +174,39 @@ describe('목 서버가 명세대로 답한다', () => {
     expect(done.body.status).toBe('ready')
     expect(done.body.onboarding.missing).toEqual([])
 
-    expect((await call('post', '/seasons/{season_id}/invites', { season_id: S }, { gender: 'female' })).body.error.code).toBe('phase_closed')
-
     await call('patch', '/me', {}, { notify_email: false })
     await call('get', '/me/export')
-    await call('delete', '/me/consents/sensitive')
+    const docs = (await call('get', '/consents/current')).body.documents as Doc[]
+    const optional = docs.filter((d) => !d.required).map(({ kind, version }) => ({ kind, version }))
+    await call('post', '/me/consents', {}, { items: optional })
+    for (const { kind } of optional) await call('delete', '/me/consents/{kind}', { kind })
+    expect((await call('get', '/me')).body.consents.map((c: Doc) => c.kind)).toEqual(['terms', 'privacy', 'adult'])
     await call('post', '/auth/logout')
     expect((await call('get', '/me')).status).toBe(401)
   })
 
-  it('모집 지역이 없는 시즌: 회사·학교 메일로 가입하고, 위치 확인 경로는 없다', async () => {
-    start('inviting')
-    const signup = (email: string, route: string) => call('post', '/auth/email/start', {}, { email, intent: 'signup', route })
-    expect((await signup('new@company.example', 'work')).body.organization.kind).toBe('company')
-    expect((await signup('new@school.example', 'school')).body.organization.kind).toBe('school')
-    expect((await signup('a@gmail.com', 'work')).body.error.code).toBe('domain_not_allowed')
-    expect((await signup('new@company.example', 'area')).body.error.code).toBe('invalid_request')
-  })
+  it('가입할 수 없는 경우와 이미 가입한 번호', async () => {
+    start('visitor')
+    const ok = await signUpBody()
+    const code = async (change: object) => (await call('post', '/auth/signup', {}, { ...ok, ...change })).body.error.code
+    expect(await code({ id_token: 'not-a-token' })).toBe('phone_unverified')
+    expect(await code({ birth_date: `${new Date().getFullYear() - 18}-01-01` })).toBe('under_age')
+    expect(await code({ birth_date: '1996-02-30' })).toBe('invalid_request')
+    expect(await code({ consents: ok.consents.filter((c) => c.kind !== 'adult') })).toBe('consent_required')
+    expect(await code({ consents: ok.consents.map((c) => ({ ...c, version: 'old' })) })).toBe('consent_outdated')
+    expect(await code({ route: 'invite' })).toBe('invite_invalid')
+    expect((await call('get', '/me')).status).toBe(401)
 
-  it('참가자 초대를 연 시즌: 초대장 만들기와 거두기', async () => {
-    start('inviting')
-    const overview = await call('get', '/seasons/{season_id}/invites', { season_id: S })
-    const invite = await call('post', '/seasons/{season_id}/invites', { season_id: S }, { gender: overview.body.shortage_gender })
-    expect(invite.status).toBe(201)
-    await call('delete', '/seasons/{season_id}/invites/{code}', { season_id: S, code: invite.body.code })
-    expect((await call('get', '/invites/{code}', { code: invite.body.code })).body.valid).toBe(false)
+    expect((await call('post', '/auth/signup', {}, { ...ok, route: 'invite', invite_code: 'ABCDEFGHJK' })).body.created).toBe(true)
+    // 같은 번호로 다시 가입하면 그 계정으로 로그인하고, 보낸 가입 정보는 쓰지 않습니다.
+    expect((await call('post', '/auth/signup', {}, { ...ok, gender: 'male' })).body).toMatchObject({ created: false, me: { gender: 'female', route: 'invite' } })
   })
 
   it('가입한 사람의 로그인, 없는 계정', async () => {
     start('returning')
-    const nobody = await call('post', '/auth/email/start', {}, { email: 'nobody@example.com', intent: 'login' })
-    expect((await call('post', '/auth/email/verify', {}, { challenge_id: nobody.body.challenge_id, code: MOCK.code, client: 'web' })).body.error.code).toBe('no_account')
-    const ch = await call('post', '/auth/email/start', {}, { email: MOCK.email, intent: 'login' })
-    const auth = await call('post', '/auth/email/verify', {}, { challenge_id: ch.body.challenge_id, code: MOCK.code, client: 'web' })
+    expect((await call('post', '/auth/login', {}, { id_token: NEW_PHONE, client: 'web' })).body.error.code).toBe('no_account')
+    expect((await call('post', '/auth/login', {}, { id_token: 'not-a-token', client: 'web' })).body.error.code).toBe('phone_unverified')
+    const auth = await call('post', '/auth/login', {}, { id_token: demoToken(toE164(MOCK.phone)), client: 'web' })
     expect(auth.body.created).toBe(false)
   })
 
@@ -225,7 +225,7 @@ describe('목 서버가 명세대로 답한다', () => {
     await call('put', '/seasons/{season_id}/interest', { season_id: S }, { to_user_id: id })
     await call('delete', '/seasons/{season_id}/interest', { season_id: S })
     expect((await call('put', '/seasons/{season_id}/ranking', { season_id: S }, { candidate_ids: [] })).body.error.code).toBe('phase_closed')
-    expect((await call('patch', '/seasons/{season_id}/entry', { season_id: S }, { distance_level: 2 })).body.error.code).toBe('phase_closed')
+    expect((await call('patch', '/seasons/{season_id}/entry', { season_id: S }, { exclude_same_org: false })).body.error.code).toBe('phase_closed')
   })
 
   it('후보 0명이면 빈 목록과 progress 0', async () => {
@@ -280,6 +280,6 @@ describe('목 서버가 명세대로 답한다', () => {
     const methods: Method[] = ['get', 'post', 'put', 'patch', 'delete']
     const all = Object.values(spec.paths).flatMap((ops) => methods.flatMap((m) => (ops[m] ? [ops[m]!.operationId] : [])))
     expect(all.filter((id) => !called.has(id))).toEqual([])
-    expect(all.length).toBe(55)
+    expect(all.length).toBe(48)
   })
 })

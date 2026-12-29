@@ -67,12 +67,6 @@ export const HomeIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
   </Svg>
 )
 
-export const SendIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
-  <Svg strokeWidth={1.8} fill={filled ? 'currentColor' : 'none'} {...p}>
-    <path d="M4 12l16-7-6 16-3-7z" />
-  </Svg>
-)
-
 export const PersonIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
   <Svg strokeWidth={1.8} fill={filled ? 'currentColor' : 'none'} {...p}>
     <circle cx="12" cy="8" r="4" />

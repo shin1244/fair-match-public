@@ -1,10 +1,12 @@
-// 목 서버(MSW). Go 서버 없이 화면을 처음부터 끝까지 눌러 볼 수 있게 openapi.yaml 의 엔드포인트 55개에 답합니다.
+// 목 서버(MSW). Go 서버 없이 화면을 처음부터 끝까지 눌러 볼 수 있게 openapi.yaml 의 엔드포인트 48개에 답합니다.
 // 상태는 db.ts 에 있고, 응답 모양은 contract.test.ts 가 명세와 대조합니다.
-// 메일 인증 코드는 항상 123456, 본인 인증은 누르면 바로 통과합니다(제공자 미정).
+// 문자는 보내지 않습니다. 데모의 코드와 토큰은 app/demo.ts 에 있습니다.
 import { http, HttpResponse, type HttpResponseResolver } from 'msw'
 import type { CandidateDetail, ErrorCode, Interest, Me, MyMatch, Photo, Ranking } from '../api/types'
 import type { components } from '../api/schema'
+import { phoneOfDemoToken } from '../app/demo'
 import { isBodyType, isHeightCm } from '../logic/appearance'
+import { isAdult, isEmail, parseBirthDigits } from '../logic/signup'
 import { normalizePhone } from '../logic/validate'
 import {
   CONSENT_DOCS,
@@ -20,8 +22,7 @@ import {
   type Window,
 } from './db'
 import { makeCandidateDetail, makeMatchDetail, silhouette, SURVEY_EXAMPLES, userId } from './fixtures'
-import { findRegion, REGIONS, reachOf } from './regions'
-import { MOCK_CODE, MOCK_EMAIL } from './scenarios'
+import { MOCK_PHONE } from './scenarios'
 
 type Schemas = components['schemas']
 
@@ -95,82 +96,75 @@ function myMatchFor(s: MockState): MyMatch {
   return s.match
 }
 
-/** 개인 메일 도메인. 나머지는 모두 허용 목록에 있는 회사·학교로 봅니다. */
-const isPersonalMail = (email: string) => ['gmail.com', 'naver.com', 'daum.net', 'kakao.com'].includes(email.split('@')[1]!.toLowerCase())
-
-function organizationOf(route: Schemas['Route'] | undefined, email: string): Schemas['Organization'] | null {
-  if (route === 'work' || (route === 'area' && !isPersonalMail(email))) return { kind: 'company', name: '예시 주식회사' }
-  if (route === 'school') return { kind: 'school', name: '예시대학교' }
-  return null
+/** 서버 rules.CompanyDomain 을 줄인 것. 누구나 쓰는 메일이면 null */
+function companyDomain(email: string): string | null {
+  const domain = email.split('@')[1]!.toLowerCase()
+  return ['gmail.com', 'naver.com', 'daum.net', 'kakao.com', 'icloud.com'].includes(domain) ? null : domain
 }
+
+const phoneUnverified = () => fail(422, 'phone_unverified', '휴대폰 인증을 다시 해 주세요.')
+
+const INVITE_CODE = /^[A-HJ-NP-Z2-9]{10}$/
 
 // ─── 엔드포인트 ──────────────────────────────────────────
 
 export const handlers = [
   // 시즌과 공개 정보
   http.get(`${API}/seasons/current`, () => json(db().season)),
-  http.get(`${API}/regions`, () => json({ regions: REGIONS })),
-  http.get(`${API}/regions/:region_code/reach`, ({ params }) => {
-    const origin = findRegion(String(params.region_code))
-    return origin ? json(reachOf(origin)) : notFound()
-  }),
   http.get(`${API}/consents/current`, () => json({ documents: CONSENT_DOCS })),
   http.get(`${API}/invites/:code`, ({ params }) => {
     const s = db()
-    const invite = s.invites.find((i) => i.code === params.code)
-    const valid = !invite || invite.status === 'open'
-    // 목 서버에서는 모르는 코드도 여성 초대장으로 봅니다(링크를 손으로 만들어 볼 수 있게).
-    if (!/^[A-HJ-NP-Z2-9]{10}$/.test(String(params.code))) return notFound()
+    // 목 서버에서는 모양이 맞는 코드를 모두 운영자가 보낸 링크로 봅니다.
+    if (!INVITE_CODE.test(String(params.code))) return notFound()
     return json({
-      valid,
-      gender: invite?.gender ?? 'female',
+      valid: windowOpen(s, 'recruit'),
       season: { id: s.season.id, name: s.season.name, recruit_ends_at: s.season.schedule.recruit_ends_at },
     })
   }),
 
-  // 메일 인증과 로그인
-  http.post(`${API}/auth/email/start`, async ({ request }) => {
+  // 휴대폰 인증을 마친 사람의 가입과 로그인
+  http.post(`${API}/auth/signup`, async ({ request }) => {
     const s = db()
-    const b = await body<Schemas['EmailStartRequest']>(request)
-    if (!b || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email ?? '') || !['signup', 'login'].includes(b.intent)) {
-      return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
+    const b = await body<Schemas['SignUpRequest']>(request)
+    const birth = parseBirthDigits((b?.birth_date ?? '').replaceAll('-', ''))
+    if (!b || !['area', 'invite'].includes(b.route) || !['male', 'female'].includes(b.gender) || !birth || !Array.isArray(b.consents)) return badRequest()
+    const phone = phoneOfDemoToken(b.id_token ?? '')
+    if (!phone) return phoneUnverified()
+    if (s.hasAccount && phone === s.phone) {
+      signIn(s, {})
+      save()
+      return json({ me: s.me, created: false })
     }
-    if (b.intent === 'signup' && !b.route) return badRequest()
-    // 모집 지역이 있는 시즌은 위치 확인과 초대만, 없는 시즌은 위치 확인을 뺀 나머지만
-    if (b.intent === 'signup' && b.route !== 'invite' && (b.route === 'area') !== (s.season.recruit_area !== null)) return badRequest()
-    if (b.intent === 'signup' && (b.route === 'work' || b.route === 'school') && isPersonalMail(b.email)) {
-      return fail(422, 'domain_not_allowed', '회사나 학교 메일로만 가입할 수 있어요.')
+    if (b.route === 'invite' && !INVITE_CODE.test(b.invite_code ?? '')) return fail(422, 'invite_invalid', '쓸 수 없는 가입 링크예요.')
+    if (!isAdult(birth, new Date())) return fail(422, 'under_age', '만 19세 이상만 참가할 수 있어요.')
+    if (CONSENT_DOCS.some((d) => d.required && !b.consents.some((c) => c.kind === d.kind))) {
+      return fail(403, 'consent_required', '필수 동의를 먼저 해 주세요.')
     }
-    const id = uuid()
-    const expires = new Date(Date.now() + 10 * 60_000).toISOString()
-    s.challenges[id] = { email: b.email, intent: b.intent, route: b.route, invite_code: b.invite_code, expires_at: expires }
+    if (b.consents.some((c) => !CONSENT_DOCS.some((d) => d.kind === c.kind && d.version === c.version))) {
+      return fail(422, 'consent_outdated', '동의서가 바뀌었어요. 다시 읽어 주세요.')
+    }
+    s.phone = phone
+    signIn(s, {
+      route: b.route,
+      gender: b.gender,
+      birth_year: Number(birth.slice(0, 4)),
+      email: null,
+      company_domain: null,
+      consents: b.consents.map(({ kind, version }) => ({ kind, version, agreed_at: now() })),
+      created_at: now(),
+    })
     save()
-    const organization = b.intent === 'signup' ? organizationOf(b.route, b.email) : null
-    return json({ challenge_id: id, expires_at: expires, resend_after_seconds: 60, organization }, 202)
+    return json({ me: s.me, created: true })
   }),
-  http.post(`${API}/auth/email/verify`, async ({ request }) => {
+  http.post(`${API}/auth/login`, async ({ request }) => {
     const s = db()
-    const b = await body<Schemas['EmailVerifyRequest']>(request)
-    const c = b && s.challenges[b.challenge_id]
-    if (!b || !c) return fail(422, 'invalid_code', '코드를 다시 받아 주세요.')
-    if (Date.parse(c.expires_at) < Date.now()) return fail(422, 'code_expired', '코드가 만료됐어요. 다시 받아 주세요.')
-    if (b.code !== MOCK_CODE) return fail(422, 'invalid_code', '코드가 맞지 않아요.')
-    const known = s.hasAccount && c.email.toLowerCase() === s.me.email.toLowerCase()
-    if (c.intent === 'login' && !known) return fail(422, 'no_account', '이 메일로 가입한 계정이 없어요.')
-    delete s.challenges[b.challenge_id]
-    if (known) signIn(s, {})
-    else {
-      signIn(s, {
-        email: c.email,
-        route: c.route ?? 'work',
-        organization: organizationOf(c.route, c.email),
-        identity: { verified: false, gender: null, birth_year: null },
-        consents: [],
-        created_at: now(),
-      })
-    }
+    const b = await body<Schemas['LogInRequest']>(request)
+    const phone = phoneOfDemoToken(b?.id_token ?? '')
+    if (!phone) return phoneUnverified()
+    if (!s.hasAccount || phone !== s.phone) return fail(422, 'no_account', '이 번호로 가입한 계정이 없어요.')
+    signIn(s, {})
     save()
-    return json({ me: s.me, created: !known })
+    return json({ me: s.me, created: false })
   }),
   http.post(`${API}/auth/logout`, () => {
     const s = db()
@@ -179,27 +173,7 @@ export const handlers = [
     return noContent()
   }),
 
-  // 본인 인증과 동의
-  http.post(
-    `${API}/me/identity/start`,
-    signedIn((s) => {
-      if (s.me.identity.verified) return fail(409, 'already_verified', '이미 본인 인증을 마쳤어요.')
-      s.identityPending = uuid()
-      return json({ verification_id: s.identityPending, provider: 'mock', params: {} })
-    }),
-  ),
-  http.post(
-    `${API}/me/identity/complete`,
-    signedIn(async (s, { request }) => {
-      const b = await body<Schemas['IdentityCompleteRequest']>(request)
-      if (!b || b.verification_id !== s.identityPending) return badRequest()
-      s.identityPending = null
-      // 초대 경로면 초대장 성별을 따릅니다. 목 서버의 초대장은 여성 초대장입니다.
-      const gender = s.me.route === 'invite' ? 'female' : 'male'
-      s.me.identity = { verified: true, gender, birth_year: 1996 }
-      return json(s.me)
-    }),
-  ),
+  // 동의
   http.post(
     `${API}/me/consents`,
     signedIn(async (s, { request }) => {
@@ -214,11 +188,12 @@ export const handlers = [
     }),
   ),
   http.delete(
-    `${API}/me/consents/sensitive`,
-    signedIn((s) => {
-      s.me.consents = s.me.consents.filter((c) => c.kind !== 'sensitive')
-      const religion = SURVEY_EXAMPLES.filter((q) => q.sensitive).map((q) => q.key)
-      for (const key of religion) delete s.answers[key]
+    `${API}/me/consents/:kind`,
+    signedIn((s, { params }) => {
+      const kind = params.kind
+      if (kind !== 'sensitive' && kind !== 'retention') return notFound()
+      s.me.consents = s.me.consents.filter((c) => c.kind !== kind)
+      if (kind === 'sensitive') for (const q of SURVEY_EXAMPLES) if (q.sensitive) delete s.answers[q.key]
       return noContent()
     }),
   ),
@@ -230,6 +205,11 @@ export const handlers = [
     signedIn(async (s, { request }) => {
       const b = await body<Schemas['MePatch']>(request)
       if (!b) return badRequest()
+      if (b.email !== undefined) {
+        const email = b.email.trim().toLowerCase()
+        if (!isEmail(email)) return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
+        s.me = { ...s.me, email, company_domain: companyDomain(email) }
+      }
       if (typeof b.notify_email === 'boolean') s.me.notify_email = b.notify_email
       return json(s.me)
     }),
@@ -340,18 +320,15 @@ export const handlers = [
     signedIn((s, { params }) => {
       if (Number(params.season_id) !== s.season.id) return notFound()
       if (s.entry && s.entry.status !== 'cancelled') return json(entryView(s), 200)
-      if (!s.me.identity.verified) return fail(403, 'identity_required', '본인 인증을 먼저 해 주세요.')
       if (missingSteps(s).includes('consents')) return fail(403, 'consent_required', '참가 규칙에 먼저 동의해 주세요.')
       if (!windowOpen(s, 'recruit')) return phaseClosed()
       s.entry = {
         status: 'onboarding',
-        gender: s.me.identity.gender ?? 'male',
+        gender: s.me.gender,
         birth_year_min: null,
         birth_year_max: null,
         age_set: false,
-        region_code: null,
-        distance_level: null,
-        exclude_same_org: s.me.organization !== null,
+        exclude_same_org: true,
         rematch_opt_in: true,
       }
       return json(entryView(s), 201)
@@ -376,14 +353,6 @@ export const handlers = [
         e.birth_year_min = b.birth_year_min ?? null
         e.birth_year_max = b.birth_year_max ?? null
         e.age_set = true
-      }
-      if (b.region_code !== undefined) {
-        if (!findRegion(b.region_code)) return fail(422, 'region_not_allowed', '이번 시즌은 서울·경기·인천만 받아요.')
-        e.region_code = b.region_code
-      }
-      if (b.distance_level !== undefined) {
-        if (b.distance_level < 1 || b.distance_level > 5) return badRequest()
-        e.distance_level = b.distance_level
       }
       if (b.exclude_same_org !== undefined) e.exclude_same_org = b.exclude_same_org
       if (b.rematch_opt_in !== undefined) {
@@ -636,40 +605,6 @@ export const handlers = [
     }),
   ),
 
-  // 초대
-  http.get(`${API}/seasons/:season_id/invites`, participant((s) => json(inviteOverview(s)))),
-  http.post(
-    `${API}/seasons/:season_id/invites`,
-    participant(async (s, { request }) =>
-      within(s, 'recruit', async () => {
-        const b = await body<{ gender: 'male' | 'female' }>(request)
-        if (!b || !['male', 'female'].includes(b.gender)) return badRequest()
-        if (!s.season.invites_open) return phaseClosed()
-        const quota = inviteOverview(s).quotas.find((q) => q.gender === b.gender)!
-        if (quota.remaining <= 0) return fail(409, 'quota_exceeded', '이 성별 초대장을 다 썼어요.')
-        const code = inviteCode(nextId())
-        const invite = {
-          code,
-          url: `${typeof location === 'undefined' ? 'http://localhost:5173' : location.origin}/i/${code}`,
-          gender: b.gender,
-          status: 'open' as const,
-          created_at: now(),
-        }
-        s.invites = [...s.invites, invite]
-        return json(invite, 201)
-      }),
-    ),
-  ),
-  http.delete(
-    `${API}/seasons/:season_id/invites/:code`,
-    participant((s, { params }) => {
-      const invite = s.invites.find((i) => i.code === params.code)
-      if (!invite) return notFound()
-      s.invites = s.invites.map((i) => (i.code === params.code ? { ...i, status: 'revoked' as const } : i))
-      return noContent()
-    }),
-  ),
-
   // 신고
   http.post(
     `${API}/reports`,
@@ -714,32 +649,5 @@ function feedbackView(s: MockState, partnerName: string): Schemas['Feedback'] {
   }
 }
 
-function inviteOverview(s: MockState): Schemas['InviteOverview'] {
-  const shortage = 'female' as const
-  const used = (g: 'male' | 'female') => s.invites.filter((i) => i.gender === g && i.status !== 'revoked').length
-  const quotas = (['female', 'male'] as const).map((gender) => {
-    const limit = gender === shortage ? 3 : 1
-    return { gender, limit, remaining: Math.max(0, limit - used(gender)) }
-  })
-  return {
-    shortage_gender: shortage,
-    quotas,
-    invites: s.invites,
-    invited_count: s.invites.filter((i) => i.status === 'redeemed').length,
-  }
-}
-
-/** 헷갈리는 글자를 뺀 10자리 초대 코드 */
-function inviteCode(n: number): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let x = n * 2654435761
-  let code = ''
-  for (let i = 0; i < 10; i++) {
-    code += alphabet[x % alphabet.length]
-    x = Math.floor(x / alphabet.length) + 7919 * (i + 1)
-  }
-  return code
-}
-
 // 시나리오 밖에서도 쓰는 값(테스트)
-export const MOCK = { email: MOCK_EMAIL, code: MOCK_CODE, partnerId: userId(0), matchId: makeMatchDetail().id }
+export const MOCK = { phone: MOCK_PHONE, partnerId: userId(0), matchId: makeMatchDetail().id }

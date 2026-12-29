@@ -18,7 +18,6 @@ import {
   HelpIcon,
   HomeIcon,
   PersonIcon,
-  SendIcon,
   Silhouette,
 } from './icons'
 import s from './ui.module.css'
@@ -129,7 +128,7 @@ export function Progress({ step, total }: { step: number; total: number }) {
   )
 }
 
-/** 상단바 없이 영문 머리글과 오른쪽 거리가 있는 줄(시작, 홈, 초대) */
+/** 상단바 없이 영문 머리글과 오른쪽 거리가 있는 줄(시작, 홈) */
 export function HeadRow({ left, right, style }: { left?: ReactNode; right?: ReactNode; style?: CSSProperties }) {
   return (
     <div className={s.headRow} style={style}>
@@ -216,33 +215,16 @@ export function Button({ variant = 'primary', size = 'lg', className, type = 'bu
 
 // ─── 고르기 ─────────────────────────────────────────────
 
-export function ChoiceCard({ title, sub, onClick }: { title: string; sub: string; onClick: () => void }) {
-  return (
-    <button type="button" className={s.choiceCard} onClick={onClick}>
-      <span className={s.choiceText}>
-        <span className={s.choiceTitle}>{title}</span>
-        <span className={s.choiceSub}>{sub}</span>
-      </span>
-      <ChevronIcon className={s.chevron} />
-    </button>
-  )
-}
-
 export function RadioCard({
   name,
   checked,
   title,
-  note,
   onSelect,
-  children,
 }: {
   name: string
   checked: boolean
   title: string
-  note?: string
   onSelect: () => void
-  /** 골랐을 때 아래에 펼칠 것 */
-  children?: ReactNode
 }) {
   return (
     <label className={s.radioCard}>
@@ -250,9 +232,7 @@ export function RadioCard({
         <input type="radio" name={name} checked={checked} onChange={onSelect} className={s.hiddenInput} />
         <span className={s.radioDot} />
         <span className={s.radioTitle}>{title}</span>
-        {note && <span className={s.radioNote}>{note}</span>}
       </span>
-      {checked && children && <span className={s.radioExtra}>{children}</span>}
     </label>
   )
 }
@@ -412,10 +392,6 @@ export function HashChips({ tags }: { tags: readonly string[] }) {
       ))}
     </div>
   )
-}
-
-export function Pill({ children }: { children: ReactNode }) {
-  return <span className={s.pill}>{children}</span>
 }
 
 export function InkBadge({ children }: { children: ReactNode }) {
@@ -761,18 +737,16 @@ export function Toast({ message, onClose }: { message: string | null; onClose: (
 
 // ─── 하단 탭 ────────────────────────────────────────────
 
-export type Tab = 'home' | 'invite' | 'me'
+export type Tab = 'home' | 'me'
 
-/** invites 가 false 면(참가자 초대를 닫은 시즌) 초대 탭을 숨깁니다. */
-export function TabBar({ active, invites, onSelect }: { active: Tab; invites: boolean; onSelect: (tab: Tab) => void }) {
+export function TabBar({ active, onSelect }: { active: Tab; onSelect: (tab: Tab) => void }) {
   const tabs: { id: Tab; label: string; Icon: typeof HomeIcon }[] = [
     { id: 'home', label: '홈', Icon: HomeIcon },
-    { id: 'invite', label: '초대', Icon: SendIcon },
     { id: 'me', label: '내 정보', Icon: PersonIcon },
   ]
   return (
     <nav className={s.tabs} aria-label="주요 메뉴">
-      {tabs.filter((t) => invites || t.id !== 'invite').map(({ id, label, Icon }) => (
+      {tabs.map(({ id, label, Icon }) => (
         <button
           key={id}
           type="button"

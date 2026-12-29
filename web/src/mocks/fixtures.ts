@@ -68,12 +68,6 @@ export function makeSeason(phase: Phase, over: Partial<Season> = {}): Season {
     phase,
     candidates_k: 8,
     recruit_area: RECRUIT_AREA,
-    invites_open: false,
-    region_scope: [
-      { sido_code: '11', sido_name: '서울특별시' },
-      { sido_code: '41', sido_name: '경기도' },
-      { sido_code: '28', sido_name: '인천광역시' },
-    ],
     schedule: SCHEDULE,
     stats: { participants: 0, women: 0, men: 0, expected_match_pct: null },
     ...over,
@@ -97,10 +91,6 @@ export function makeEntry(over: Partial<Entry> = {}): Entry {
     status: 'ready',
     gender: 'male',
     age: { birth_year_min: 1993, birth_year_max: 1999 },
-    location: {
-      region: { code: '41135', sido_name: '경기도', name: '성남시 분당구', short_name: '분당구' },
-      distance_level: 3,
-    },
     exclude_same_org: true,
     rematch_opt_in: true,
     onboarding: { missing: [], complete: true },
@@ -140,27 +130,26 @@ export function silhouette(i: number, w = 600, h = 800): PhotoRef {
 
 // 시안(design/screens/S08)과 같은 순서와 사진 자리 색
 const WOMEN = [
-  ['서연', 1996, '수지구', '연구원', 164, 'athletic'],
-  ['지우', 1997, '서초구', '기획자', 168, 'average'],
-  ['하린', 1996, '분당구', '디자이너', 161, 'slim'],
-  ['민서', 1999, '수정구', '대학원생', 166, 'full'],
-  ['유진', 1996, '용산구', '데이터 분석가', 172, 'muscular'],
-  ['수아', 1998, '강남구', null, 159, 'average'],
-  ['다은', 1998, '마포구', null, 163, 'athletic'],
-  ['채원', 1995, '송파구', '개발자', 166, 'slim'],
+  ['서연', 1996, '연구원', 164, 'athletic'],
+  ['지우', 1997, '기획자', 168, 'average'],
+  ['하린', 1996, '디자이너', 161, 'slim'],
+  ['민서', 1999, '대학원생', 166, 'full'],
+  ['유진', 1996, '데이터 분석가', 172, 'muscular'],
+  ['수아', 1998, null, 159, 'average'],
+  ['다은', 1998, null, 163, 'athletic'],
+  ['채원', 1995, '개발자', 166, 'slim'],
 ] as const
 
 export const userId = (i: number) => `00000000-0000-4000-8000-${String(100 + i).padStart(12, '0')}`
 
 export function makeCandidates(opts: { revealed?: boolean } = {}): CandidateSummary[] {
-  return WOMEN.map(([name, year, region, headline, height_cm, body_type], i) => ({
+  return WOMEN.map(([name, year, headline, height_cm, body_type], i) => ({
     user_id: userId(i),
     display_order: i + 1,
     display_name: name,
     height_cm,
     body_type,
     birth_year: year,
-    region_name: region,
     headline,
     cover_photo: silhouette(i),
     viewed: i < 3,
@@ -194,7 +183,6 @@ export function makeMatchDetail(over: Partial<MatchDetail> = {}): MatchDetail {
       height_cm: partner.height_cm,
       body_type: partner.body_type,
       birth_year: partner.birth_year,
-      region_name: partner.region_name,
       headline: partner.headline,
       intro: partner.intro,
       photos: partner.photos,

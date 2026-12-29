@@ -190,7 +190,7 @@ export function RematchScreen(p: {
       <Body top={28} gap={28}>
         <Stack gap={12}>
           <Title>{unmatched ? '이번 시즌엔\n짝을 찾지 못했어요' : '이번엔\n이어지지 않았어요'}</Title>
-          <Lead>{unmatched ? '다음 시즌에 먼저 자리를 드려요.' : '누가 거절했는지는 서로 알 수 없어요.'}</Lead>
+          <Lead>{unmatched ? '다음 시즌이 열리면 다시 신청할 수 있어요.' : '누가 거절했는지는 서로 알 수 없어요.'}</Lead>
         </Stack>
         {p.rematch && (
           <div style={{ borderTop: '1px solid var(--color-line)' }}>

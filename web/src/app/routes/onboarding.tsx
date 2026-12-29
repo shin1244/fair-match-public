@@ -1,102 +1,79 @@
-// 참가 신청 화면 연결: S02c 본인 인증 → S03 나이대 → S03b 거리 → 설문 → S04 사진 → S04b 소개 → 연락처 → S05 → S05b.
+// 가입한 사람의 참가 신청 화면 연결: 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 알림 메일 → S05 → S05b.
 // 각 화면은 저장에 성공해야 다음으로 갑니다. 내 정보에서 고치러 왔으면(?from=me) 그 묶음만 돌고 돌아갑니다.
 import { useState } from 'react'
 import { redirect, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router'
-import type { Contact, Crush, Exclusion, OnboardingStep, Photo, Region, RegionReach, SurveyAnswerInput } from '../../api/types'
+import type { ConsentKind, Contact, Crush, Exclusion, OnboardingStep, Photo, SurveyAnswerInput } from '../../api/types'
 import { isBodyType } from '../../logic/appearance'
-import { distanceOptions, placeholderOptions, regionTabs, scopeLabel } from '../../logic/distance'
-import { flowPath, stepScreen } from '../../logic/flow'
+import { resumePath } from '../../logic/flow'
 import { birthYearsLabel, fieldMessage } from '../../logic/format'
-import { nextOnboardingStep } from '../../logic/home'
 import { canRemovePhoto, MAX_PHOTOS, MIN_PHOTOS } from '../../logic/photos'
+import { isEmail } from '../../logic/signup'
 import { canSubmit, chooseValue, setHidden, setMustMatch, sortQuestions, toggleAccept } from '../../logic/survey'
 import { seoulYear } from '../../logic/time'
 import { agesToBirthYears, AGE_MAX, AGE_MIN, birthYearsToAges, checkContact, checkProfile, maskPhone, normalizePhone, normalizeProfile } from '../../logic/validate'
 import {
   AgeScreen,
+  ConsentScreen,
   ContactScreen,
   CrushScreen,
-  DistanceScreen,
   ExcludeScreen,
   IntroScreen,
   PhotosScreen,
   type ProfileField,
-  RegionSheet,
   SurveyScreen,
-  VerifyScreen,
 } from '../../screens/onboarding'
-import { ConfirmSheet, ListRow, Sheet, Toast } from '../../ui'
-import { api, isCode, requireSeason, sid, unwrap } from '../api'
+import { ConfirmSheet, Toast } from '../../ui'
+import { api, requireSeason, sid, unwrap } from '../api'
 import { useFlowNav } from '../flowNav'
-import { runIdentityProvider } from '../identity'
 import { paths } from '../paths'
 import { loadEntry, useMe, useRun, useSeason, useSheet } from '../session'
 import { openDoc, SeasonRulesSheet } from './common'
 
-/** 참가를 시작한 사람만(본인 인증 뒤 화면들). 참가 전이면 S02c 로 */
+/** 참가 신청을 시작한 사람만. 시작 전이면 동의 화면으로 */
 async function requireEntry() {
   const season = await requireSeason()
   const entry = await loadEntry(season)
-  if (!entry || entry.status === 'cancelled') throw redirect(paths.verify)
+  if (!entry || entry.status === 'cancelled') throw redirect(paths.consent)
   return { season, entry }
 }
 
-/** 이어서 할 첫 화면 주소 */
-function resumePath(missing: readonly OnboardingStep[]): string {
-  return flowPath(stepScreen(nextOnboardingStep(missing)))
+// ─── 참가 신청 시작 ──────────────────────────────────────
+
+export async function consentLoader() {
+  return unwrap(api.GET('/consents/current'))
 }
 
-// ─── S02c 본인 인증 ──────────────────────────────────────
-
-export async function verifyLoader() {
-  const season = await requireSeason()
-  const [consents, entry] = await Promise.all([unwrap(api.GET('/consents/current')), loadEntry(season)])
-  return { documents: consents.documents, entry }
-}
-
-export function VerifyRoute() {
-  const { documents } = useLoaderData<typeof verifyLoader>()
+/** 이미 가입한 사람이 새 시즌에 신청하는 곳. 처음 가입한 사람은 가입할 때 동의해서 거치지 않습니다. */
+export function ConsentRoute() {
+  const { documents } = useLoaderData<typeof consentLoader>()
   const me = useMe()
   const season = useSeason()
   const navigate = useNavigate()
-  const nav = useFlowNav('verify')
-  const { sheet, open, close } = useSheet()
-  const required = documents.filter((d) => d.required)
-  const agreedBefore = (d: (typeof documents)[number]) => me.consents.some((c) => c.kind === d.kind && c.version === d.version)
-  const [agreed, setAgreed] = useState(required.every(agreedBefore))
+  const nav = useFlowNav('consent')
   const { busy, error, run } = useRun()
+  const missing = documents.filter((d) => d.required && !me.consents.some((c) => c.kind === d.kind && c.version === d.version))
+  const [checked, setChecked] = useState<ConsentKind[]>([])
 
-  const verify = () =>
+  const start = () =>
     run(async () => {
-      const missing = required.filter((d) => !agreedBefore(d))
       if (missing.length > 0) {
         await unwrap(api.POST('/me/consents', { body: { items: missing.map((d) => ({ kind: d.kind, version: d.version })) } }))
-      }
-      if (!me.identity.verified) {
-        const start = await unwrap(api.POST('/me/identity/start')).catch((e: unknown) => {
-          if (isCode(e, 'already_verified')) return null
-          throw e
-        })
-        if (start) {
-          const result = await runIdentityProvider(start)
-          await unwrap(api.POST('/me/identity/complete', { body: { verification_id: start.verification_id, provider_result: result } }))
-        }
       }
       const entry = await unwrap(api.POST('/seasons/{season_id}/entry', { params: { path: sid(season) } }))
       navigate(entry.status === 'onboarding' ? resumePath(entry.onboarding.missing) : paths.home, { replace: true })
     })
 
   return (
-    <>
-      <VerifyScreen agreed={agreed} busy={busy} error={error} onAgreedChange={setAgreed} onViewTerms={() => open('terms')} onVerify={verify} onBack={() => nav.back(paths.home)} />
-      <Sheet open={sheet === 'terms'} title="동의서 전문" onClose={close}>
-        <div>
-          {required.map((d) => (
-            <ListRow key={d.kind} label={d.title} onClick={() => openDoc(d.url)} />
-          ))}
-        </div>
-      </Sheet>
-    </>
+    <ConsentScreen
+      seasonName={season.name}
+      consents={missing.map((d) => ({ kind: d.kind, title: d.title, required: d.required, checked: checked.includes(d.kind) }))}
+      busy={busy}
+      error={error}
+      onToggle={(kind) => setChecked((ks) => (ks.includes(kind) ? ks.filter((k) => k !== kind) : [...ks, kind]))}
+      onView={(kind) => openDoc(missing.find((d) => d.kind === kind)!.url)}
+      onNext={() => void start()}
+      onBack={() => nav.back(paths.home)}
+    />
   )
 }
 
@@ -133,66 +110,6 @@ export function AgeRoute() {
         onBack={() => nav.back()}
         onRules={() => open('rules')}
       />
-      <SeasonRulesSheet />
-      <Toast message={error} onClose={clear} />
-    </>
-  )
-}
-
-// ─── S03b 거리 ──────────────────────────────────────────
-
-export async function distanceLoader() {
-  const { entry } = await requireEntry()
-  const region = entry.location.region
-  const [regions, reach] = await Promise.all([
-    unwrap(api.GET('/regions')),
-    region ? unwrap(api.GET('/regions/{region_code}/reach', { params: { path: { region_code: region.code } } })) : Promise.resolve(null),
-  ])
-  return { entry, regions: regions.regions, reach: reach as RegionReach | null }
-}
-
-export function DistanceRoute() {
-  const data = useLoaderData<typeof distanceLoader>()
-  const season = useSeason()
-  const nav = useFlowNav('distance')
-  const { sheet, open, close } = useSheet<'rules' | 'region'>()
-  const tabs = regionTabs(data.regions, season)
-  const [region, setRegion] = useState<Region | null>(data.entry.location.region)
-  const [reach, setReach] = useState<RegionReach | null>(data.reach)
-  const [level, setLevel] = useState<number | null>(data.entry.location.distance_level)
-  const [tab, setTab] = useState(region ? region.code.slice(0, 2) : (tabs[0]?.sidoCode ?? ''))
-  const { busy, error, clear, run } = useRun()
-  const scope = scopeLabel(season)
-
-  const pick = (r: Region) =>
-    run(async () => {
-      const next = await unwrap(api.GET('/regions/{region_code}/reach', { params: { path: { region_code: r.code } } }))
-      setRegion(r)
-      setReach(next)
-      close()
-    })
-
-  const save = () =>
-    run(async () => {
-      if (!region || level === null) return
-      await unwrap(api.PATCH('/seasons/{season_id}/entry', { params: { path: sid(season) }, body: { region_code: region.code, distance_level: level } }))
-      nav.next()
-    })
-
-  return (
-    <>
-      <DistanceScreen
-        scopeLabel={scope}
-        regionName={region?.name ?? null}
-        options={reach ? distanceOptions(reach, scope) : placeholderOptions(scope)}
-        selected={level}
-        onSelect={setLevel}
-        onChangeRegion={() => open('region')}
-        onNext={() => !busy && void save()}
-        onBack={() => nav.back()}
-        onRules={() => open('rules')}
-      />
-      <RegionSheet open={sheet === 'region'} tabs={tabs} tab={tab} selected={region?.code ?? null} busy={busy} onTab={setTab} onPick={(r) => void pick(r)} onClose={close} />
       <SeasonRulesSheet />
       <Toast message={error} onClose={clear} />
     </>
@@ -431,7 +348,7 @@ export function IntroRoute() {
   )
 }
 
-// ─── 연락처 ─────────────────────────────────────────────
+// ─── 연락처와 알림 메일 ─────────────────────────────────────────────
 
 const CONTACT_LABEL: Record<Contact['kind'], string> = { phone: '전화번호', kakao: '카카오톡 ID', instagram: '인스타그램', other: '연락처' }
 
@@ -439,21 +356,27 @@ export const contactLoader = introLoader
 
 export function ContactRoute() {
   const { profile } = useLoaderData<typeof contactLoader>()
+  const me = useMe()
   const nav = useFlowNav('contact')
   const { open } = useSheet()
   const [kind, setKind] = useState<Contact['kind']>(profile.contact?.kind ?? 'phone')
   const [value, setValue] = useState(profile.contact?.value ?? '')
+  const [email, setEmail] = useState(me.email ?? '')
   const [fieldError, setFieldError] = useState<string | null>(null)
-  const { busy, error, run } = useRun()
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const { busy, error, clear, run } = useRun()
 
   const next = () => {
     if (busy) return
     const c = { kind, value: value.trim() }
     const found = checkContact(c)
     if (found[0]) return setFieldError(fieldMessage(found[0], CONTACT_LABEL[kind]))
+    const mail = email.trim()
+    if (!isEmail(mail)) return setEmailError('메일 주소를 다시 확인해 주세요.')
     const body = kind === 'phone' ? { kind, value: normalizePhone(c.value)! } : c
     void run(async () => {
       await unwrap(api.PUT('/me/contact', { body }))
+      if (mail !== me.email) await unwrap(api.PATCH('/me', { body: { email: mail } }))
       nav.next()
     })
   }
@@ -463,7 +386,9 @@ export function ContactRoute() {
       <ContactScreen
         kind={kind}
         value={value}
-        error={fieldError ?? error}
+        error={fieldError}
+        email={email}
+        emailError={emailError}
         onKind={(k) => {
           setKind(k)
           setFieldError(null)
@@ -472,11 +397,16 @@ export function ContactRoute() {
           setValue(v)
           setFieldError(null)
         }}
+        onEmail={(v) => {
+          setEmail(v)
+          setEmailError(null)
+        }}
         onNext={next}
         onBack={() => nav.back()}
         onRules={() => open('rules')}
       />
       <SeasonRulesSheet />
+      <Toast message={error} onClose={clear} />
     </>
   )
 }
@@ -526,7 +456,7 @@ export function ExcludeRoute() {
   return (
     <>
       <ExcludeScreen
-        orgKind={me.organization?.kind ?? null}
+        companyDomain={me.company_domain}
         excludeSameOrg={sameOrg}
         phone={phone}
         error={fieldError}

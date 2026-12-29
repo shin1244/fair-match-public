@@ -21,13 +21,13 @@ export const RULES_DOC = '/docs/rules.html'
 export function SeasonRulesSheet() {
   const season = useSeason()
   const { sheet, close } = useSheet()
-  return <RulesSheet open={sheet === 'rules'} interestEnds={formatSeoul(season.schedule.interest_ends_at, 'datetime')} invitesOpen={season.invites_open} onClose={close} onMore={() => openDoc(RULES_DOC)} />
+  return <RulesSheet open={sheet === 'rules'} interestEnds={formatSeoul(season.schedule.interest_ends_at, 'datetime')} onClose={close} onMore={() => openDoc(RULES_DOC)} />
 }
 
 /** 하단 탭 이동 */
 export function useTabs() {
   const navigate = useNavigate()
-  return (t: Tab) => navigate(t === 'home' ? paths.home : t === 'invite' ? paths.invites : paths.me)
+  return (t: Tab) => navigate(t === 'home' ? paths.home : paths.me)
 }
 
 /** 지금 모집 중인지(모집 단계이고 마감 전) */

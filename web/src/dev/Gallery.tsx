@@ -2,7 +2,8 @@
 // 위쪽 '목 서버로 눌러 보기'는 실제 화면(불러오기·제출)을 시나리오 상태에서 시작합니다.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import type { Contact, ReportReason, SurveyAnswerInput } from '../api/types'
+import type { ConsentKind, Contact, Gender, ReportReason, SurveyAnswerInput } from '../api/types'
+import { DEMO_CODE } from '../app/demo'
 import { paths } from '../app/paths'
 import { appearanceLabel } from '../logic/appearance'
 import type { HomeState } from '../logic/home'
@@ -15,26 +16,26 @@ import {
   SURVEY_EXAMPLES,
 } from '../mocks/fixtures'
 import { CandidateScreen, CandidatesScreen, InterestScreen, RankScreen, RulesSheet, type RankPerson } from '../screens/candidates'
-import { HomeScreen, InviteScreen, MeScreen, ScheduleSheet, type HomeDates } from '../screens/home'
+import { HomeScreen, MeScreen, ScheduleSheet, type HomeDates } from '../screens/home'
 import { ContactRevealScreen, FeedbackScreen, RematchScreen, ReportSheet, ResultScreen } from '../screens/match'
 import {
   AgeScreen,
   AreaScreen,
   type AreaState,
-  AuthRouteScreen,
+  ConsentScreen,
   ContactScreen,
   CrushScreen,
-  DistanceScreen,
-  EmailScreen,
   ExcludeScreen,
   IntroScreen,
+  PhoneScreen,
   PhotosScreen,
+  SignUpInfoScreen,
   StartScreen,
   SurveyScreen,
-  VerifyScreen,
 } from '../screens/onboarding'
 import type { Tab } from '../ui'
-import { SCENARIOS, MOCK_CODE, MOCK_EMAIL } from '../mocks/scenarios'
+import { CONSENT_DOCS } from '../mocks/db'
+import { SCENARIOS, MOCK_PHONE } from '../mocks/scenarios'
 import g from './gallery.module.css'
 
 // ─── 예시 값 ────────────────────────────────────────────
@@ -87,19 +88,14 @@ function useGo() {
 
 function useTabs(): (t: Tab) => void {
   const go = useGo()
-  return (t) => go(t === 'home' ? 'S06' : t === 'invite' ? 'S07' : 'S15')
+  return (t) => go(t === 'home' ? 'S06' : 'S15')
 }
 
 // ─── 화면별 예시 ─────────────────────────────────────────
 
 function S01() {
   const go = useGo()
-  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02-area')} onLogin={() => go('S02b')} onRules={() => go('S08b')} />
-}
-
-function S02() {
-  const go = useGo()
-  return <AuthRouteScreen onBack={() => go('S01')} onSelect={() => go('S02b')} />
+  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02-area')} onLogin={() => go('login')} onRules={() => go('S08b')} />
 }
 
 function S02Area({ state = 'ask' }: { state?: AreaState }) {
@@ -107,31 +103,48 @@ function S02Area({ state = 'ask' }: { state?: AreaState }) {
   return <AreaScreen area={AREA} state={state} onCheck={() => go('S02b')} onBack={() => go('S01')} />
 }
 
+function useConsents(docs: readonly (typeof CONSENT_DOCS)[number][]) {
+  const [checked, setChecked] = useState<ConsentKind[]>([])
+  return {
+    consents: docs.map((d) => ({ ...d, checked: checked.includes(d.kind) })),
+    onToggle: (kind: ConsentKind) => setChecked((ks) => (ks.includes(kind) ? ks.filter((k) => k !== kind) : [...ks, kind])),
+    onView: noop,
+  }
+}
+
 function S02b() {
   const go = useGo()
-  const [stage, setStage] = useState<'email' | 'code'>('email')
-  const [email, setEmail] = useState('')
+  const [birth, setBirth] = useState('')
+  const [gender, setGender] = useState<Gender | null>(null)
+  const consents = useConsents(CONSENT_DOCS.filter((d) => d.kind !== 'sensitive'))
+  return <SignUpInfoScreen birthDigits={birth} gender={gender} {...consents} onBirth={setBirth} onGender={setGender} onNext={() => go('S02c')} onBack={() => go('S02-area')} />
+}
+
+function S02c({ mode = 'signup' }: { mode?: 'signup' | 'login' }) {
+  const go = useGo()
+  const [stage, setStage] = useState<'phone' | 'code'>('phone')
+  const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   return (
-    <EmailScreen
-      route="area"
+    <PhoneScreen
+      mode={mode}
       stage={stage}
-      email={email}
+      phone={phone}
       code={code}
-      onEmailChange={setEmail}
-      onCodeChange={(v) => setCode(v.replace(/\D/g, ''))}
+      wait={0}
+      onPhone={setPhone}
+      onCode={(v) => setCode(v.replace(/\D/g, ''))}
       onSend={() => setStage('code')}
-      onVerify={() => go('S02c')}
-      onResend={noop}
-      onBack={() => (stage === 'code' ? setStage('email') : go('S02-area'))}
+      onVerify={() => go(mode === 'login' ? 'S06' : 'S03')}
+      onBack={() => (stage === 'code' ? setStage('phone') : go(mode === 'login' ? 'S01' : 'S02b'))}
     />
   )
 }
 
-function S02c() {
+function Consent({ changed }: { changed: boolean }) {
   const go = useGo()
-  const [agreed, setAgreed] = useState(false)
-  return <VerifyScreen agreed={agreed} onAgreedChange={setAgreed} onViewTerms={noop} onVerify={() => go('S03')} onBack={() => go('S02b')} />
+  const consents = useConsents(changed ? CONSENT_DOCS.filter((d) => d.kind === 'privacy') : [])
+  return <ConsentScreen seasonName={SEASON} {...consents} onNext={() => go('S03')} onBack={() => go('S06')} />
 }
 
 function S03() {
@@ -154,35 +167,11 @@ function S03() {
         oldest={r.oldest}
         birthYearsLabel={label}
         onChange={(youngest, oldest) => setR({ youngest, oldest })}
-        onNext={() => go('S03b')}
+        onNext={() => go('survey')}
         onBack={() => go('S02c')}
         onRules={() => go('S08b')}
       />
     </>
-  )
-}
-
-function S03b() {
-  const go = useGo()
-  const [level, setLevel] = useState<number | null>(3)
-  return (
-    <DistanceScreen
-      scopeLabel="서울·경기·인천"
-      regionName="성남시 분당구"
-      selected={level}
-      options={[
-        { level: 1, label: '가까운 게 좋아요', note: '같은 구', regions: ['분당구'] },
-        { level: 2, label: '이웃 동네까지 괜찮아요', note: '맞닿은 구', regions: ['분당구', '수정구', '중원구', '수지구', '기흥구'] },
-        { level: 3, label: '대중교통으로 짧게', note: '30분 안쪽', regions: ['분당구', '수정구', '중원구', '수지구', '기흥구', '서초구', '강남구', '송파구', '처인구'] },
-        { level: 4, label: '조금 멀어도 괜찮아요', note: '1시간 안쪽', regions: ['분당구', '수정구', '중원구', '수지구', '기흥구', '서초구', '강남구', '송파구', '처인구', '용산구', '동작구', '관악구', '광진구', '성동구', '강동구', '하남시', '과천시', '의왕시', '안양시 동안구', '광주시'] },
-        { level: 5, label: '멀어도 좋아요', note: '수도권 어디든', regions: null },
-      ]}
-      onSelect={setLevel}
-      onChangeRegion={noop}
-      onNext={() => go('survey')}
-      onBack={() => go('S03')}
-      onRules={() => go('S08b')}
-    />
   )
 }
 
@@ -206,7 +195,7 @@ function Survey() {
       onHidden={(hidden) => set({ hidden })}
       onNext={() => (i + 1 < SURVEY_EXAMPLES.length ? setI(i + 1) : go('S04'))}
       onSkip={() => (i + 1 < SURVEY_EXAMPLES.length ? setI(i + 1) : go('S04'))}
-      onBack={() => (i > 0 ? setI(i - 1) : go('S03b'))}
+      onBack={() => (i > 0 ? setI(i - 1) : go('S03'))}
       onRules={() => go('S08b')}
     />
   )
@@ -241,7 +230,8 @@ function ContactDemo() {
   const go = useGo()
   const [kind, setKind] = useState<Contact['kind']>('kakao')
   const [value, setValue] = useState('')
-  return <ContactScreen kind={kind} value={value} onKind={setKind} onValue={setValue} onNext={() => go('S05')} onBack={() => go('S04b')} onRules={() => go('S08b')} />
+  const [email, setEmail] = useState('')
+  return <ContactScreen kind={kind} value={value} email={email} onKind={setKind} onValue={setValue} onEmail={setEmail} onNext={() => go('S05')} onBack={() => go('S04b')} onRules={() => go('S08b')} />
 }
 
 function S05() {
@@ -254,7 +244,7 @@ function S05() {
     <>
       {banner}
       <ExcludeScreen
-        orgKind="company"
+        companyDomain="example.com"
         excludeSameOrg={same}
         phone={phone}
         excluded={list}
@@ -305,7 +295,7 @@ function S05b() {
 function Home({ state }: { state: HomeState }) {
   const go = useGo()
   const onTab = useTabs()
-  const next: Partial<Record<HomeState['kind'], string>> = { browse: 'S08', rank: 'S10', recruiting: 'S07', result: 'S11', onboarding: 'S03', join: 'S01' }
+  const next: Partial<Record<HomeState['kind'], string>> = { browse: 'S08', rank: 'S10', result: 'S11', onboarding: 'S03', join: 'consent' }
   return (
     <HomeScreen
       seasonName={SEASON}
@@ -313,7 +303,6 @@ function Home({ state }: { state: HomeState }) {
       state={state}
       dates={state.kind === 'waiting_announce' || state.kind === 'preparing' ? { ...DATES, dday: null } : DATES}
       scheduleNote="발표 1월 3일 (일)"
-      invitesOpen={state.kind === 'recruiting' && state.canInvite}
       onAction={() => go(next[state.kind] ?? 'S06')}
       onSchedule={() => go('S06b')}
       onTab={onTab}
@@ -343,25 +332,6 @@ function S06b() {
   )
 }
 
-function S07() {
-  const go = useGo()
-  const onTab = useTabs()
-  return (
-    <InviteScreen
-      seasonName={SEASON}
-      shortageNote="지금은 여성 참가자가 부족해요."
-      main={{ genderLabel: '여성', remaining: 3 }}
-      other={{ genderLabel: '남성', remaining: 1 }}
-      invitedCount={1}
-      onCopy={noop}
-      onOther={noop}
-      onInvited={noop}
-      onRules={() => go('S08b')}
-      onTab={onTab}
-    />
-  )
-}
-
 function S08({ revealed }: { revealed: boolean }) {
   const go = useGo()
   const list = makeCandidates({ revealed })
@@ -382,7 +352,7 @@ function S08b() {
   const go = useGo()
   return (
     <SheetBackdrop>
-      <RulesSheet open interestEnds={DATES.interestEnds} invitesOpen={false} onClose={() => go('S08')} onMore={noop} />
+      <RulesSheet open interestEnds={DATES.interestEnds} onClose={() => go('S08')} onMore={noop} />
     </SheetBackdrop>
   )
 }
@@ -547,7 +517,7 @@ function S14() {
 
 function S15() {
   const onTab = useTabs()
-  return <MeScreen name="도윤" verifiedNote="본인 인증 · 회사 인증 완료" photo={null} notifyLabel="이메일" dataNote="시즌이 끝나면 삭제" invitesOpen={false} onItem={noop} onCancelEntry={noop} onDeleteAccount={noop} onTab={onTab} />
+  return <MeScreen name="도윤" photo={null} notifyLabel="메일로 받기" retentionLabel="시즌이 끝나면 삭제" dataNote="내려받기" onItem={noop} onCancelEntry={noop} onDeleteAccount={noop} onTab={onTab} />
 }
 
 function S16() {
@@ -596,15 +566,16 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
       { id: 'S02-area-imprecise', name: '위치 확인 (오차가 큼)', path: paths.join, added: true, render: () => <S02Area state="imprecise" /> },
       { id: 'S02-area-denied', name: '위치 확인 (권한 꺼짐)', path: paths.join, added: true, render: () => <S02Area state="denied" /> },
       { id: 'S02-area-unavailable', name: '위치 확인 (찾지 못함)', path: paths.join, added: true, render: () => <S02Area state="unavailable" /> },
-      { id: 'S02', name: '인증 방식 (모집 지역이 없는 시즌)', path: paths.join, render: () => <S02 /> },
-      { id: 'S02b', name: '이메일 인증 (코드 입력 단계 추가)', path: paths.joinEmail, render: () => <S02b /> },
-      { id: 'S02c', name: '본인 인증', path: paths.verify, render: () => <S02c /> },
+      { id: 'S02b', name: '가입 정보 (생년월일, 성별, 동의)', path: paths.joinInfo, added: true, render: () => <S02b /> },
+      { id: 'S02c', name: '휴대폰 인증', path: paths.joinPhone, added: true, render: () => <S02c /> },
+      { id: 'login', name: '휴대폰 로그인', path: paths.login, added: true, render: () => <S02c mode="login" /> },
+      { id: 'consent', name: '새 시즌 참가 신청', path: paths.consent, added: true, render: () => <Consent changed={false} /> },
+      { id: 'consent-changed', name: '새 시즌 참가 신청 (동의서가 바뀜)', path: paths.consent, added: true, render: () => <Consent changed /> },
       { id: 'S03', name: '나이대', path: paths.age, render: () => <S03 /> },
-      { id: 'S03b', name: '거리', path: paths.distance, render: () => <S03b /> },
       { id: 'survey', name: '설문 한 문항', path: paths.survey(1), added: true, render: () => <Survey /> },
       { id: 'S04', name: '사진', path: paths.photos, render: () => <S04 /> },
       { id: 'S04b', name: '소개 (한 줄 칸 추가)', path: paths.intro, render: () => <S04b /> },
-      { id: 'contact', name: '연락처', path: paths.contact, added: true, render: () => <ContactDemo /> },
+      { id: 'contact', name: '연락처와 알림 메일', path: paths.contact, added: true, render: () => <ContactDemo /> },
       { id: 'S05', name: '피하고 싶은 사람', path: paths.exclude, render: () => <S05 /> },
       { id: 'S05b', name: '만나고 싶었던 사람', path: paths.crush, render: () => <S05b /> },
     ],
@@ -613,14 +584,13 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
     group: '홈',
     items: [
       { id: 'S06', name: '홈 (둘러보기)', path: paths.home, render: () => <Home state={{ kind: 'browse', deadline: '', candidates: 8, viewed: 3, interestSent: false }} /> },
-      { id: 'home-recruiting', name: '홈 (모집 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'recruiting', recruitEndsAt: '', canInvite: false }} /> },
+      { id: 'home-recruiting', name: '홈 (모집 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'recruiting', recruitEndsAt: '' }} /> },
       { id: 'home-preparing', name: '홈 (모집 마감 뒤 준비 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'preparing', after: 'recruit' }} /> },
       { id: 'home-rank', name: '홈 (순위 정하기)', path: paths.home, added: true, render: () => <Home state={{ kind: 'rank', deadline: '', candidates: 8, submitted: false, count: 0 }} /> },
       { id: 'home-waiting', name: '홈 (발표를 기다려 주세요)', path: paths.home, added: true, render: () => <Home state={{ kind: 'waiting_announce', announceAt: '' }} /> },
       { id: 'home-result', name: '홈 (발표 뒤)', path: paths.home, added: true, render: () => <Home state={{ kind: 'result' }} /> },
       { id: 'home-out', name: '홈 (추첨에서 빠짐)', path: paths.home, added: true, render: () => <Home state={{ kind: 'out', reason: 'waitlisted' }} /> },
       { id: 'S06b', name: '시즌 일정 (시트)', path: `${paths.home}?sheet=schedule`, render: () => <S06b /> },
-      { id: 'S07', name: '초대 (참가자 초대를 연 시즌)', path: paths.invites, render: () => <S07 /> },
       { id: 'S15', name: '내 정보와 데이터', path: paths.me, render: () => <S15 /> },
     ],
   },
@@ -661,7 +631,7 @@ export function GalleryIndex() {
       <section>
         <h2 className={g.h2}>목 서버로 눌러 보기</h2>
         <p className={g.note}>
-          실제 화면을 시나리오 상태에서 시작합니다(새로고침해도 이어짐). 메일 <code>{MOCK_EMAIL}</code>, 인증 코드 <code>{MOCK_CODE}</code>.
+          실제 화면을 시나리오 상태에서 시작합니다(새로고침해도 이어짐). 가입한 휴대폰 번호 <code>{MOCK_PHONE}</code>, 문자 코드 <code>{DEMO_CODE}</code>.
         </p>
         <ul className={g.list}>
           {Object.entries(SCENARIOS).map(([name, sc]) => (

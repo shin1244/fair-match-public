@@ -1,6 +1,6 @@
 /**
  * 세션을 보내는 방식(openapi.yaml 공통 규칙).
- * - cookie: 웹. 브라우저가 HttpOnly 쿠키 fm_session 을 알아서 보냅니다.
+ * - cookie: 웹. 브라우저가 HttpOnly 쿠키 __session 을 알아서 보냅니다.
  * - bearer: 앱(Capacitor). 저장해 둔 토큰을 Authorization 헤더로 보냅니다.
  */
 export type AuthMode = { kind: 'cookie' } | { kind: 'bearer'; token: () => string | null }

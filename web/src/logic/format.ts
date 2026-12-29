@@ -1,5 +1,5 @@
 // 화면에 보일 글을 만드는 도우미. 날짜는 모두 한국 시간(time.ts)으로 적습니다.
-import type { Contact, Gender, Me, Season } from '../api/types'
+import type { Contact, Gender, Season } from '../api/types'
 import type { TimelineItem } from '../ui'
 import type { HomeState } from './home'
 import { ddayLabel, formatSeoul } from './time'
@@ -101,14 +101,6 @@ export function contactText(c: Contact): string {
 
 export function genderLabel(g: Gender): string {
   return g === 'female' ? '여성' : '남성'
-}
-
-/** S15 이름 아래 글. 예: '본인 인증 · 회사 인증 완료' */
-export function verifiedNote(me: Pick<Me, 'identity' | 'organization'>): string {
-  const parts: string[] = []
-  if (me.identity.verified) parts.push('본인 인증')
-  if (me.organization) parts.push(me.organization.kind === 'company' ? '회사 인증' : '학교 인증')
-  return parts.length ? `${parts.join(' · ')} 완료` : '인증 전'
 }
 
 /** 마지막 글자에 받침이 있으면 a, 없으면 b. 한글이 아니면 b */

@@ -114,7 +114,7 @@
   background: #ffffff;
 }
 
-/* 홈·초대처럼 상단바 대신 영문 머리글이 있는 줄 */
+/* 시작·홈처럼 상단바 대신 영문 머리글이 있는 줄 */
 .headRow {
   display: flex;
   align-items: center;
@@ -232,35 +232,6 @@
 }
 
 /* ─── 고르기 ─────────────────────────────────────────────── */
-.choiceCard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 24px 20px 24px 24px;
-  border: 1.5px solid var(--color-line);
-  border-radius: 24px;
-  background: none;
-  text-align: left;
-}
-
-.choiceText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.choiceTitle {
-  font-size: 19px;
-  font-weight: var(--font-weight-bold);
-}
-
-.choiceSub {
-  font-size: 14px;
-  color: var(--color-text-sub);
-}
-
 .chevron {
   color: var(--color-icon-sub);
   flex-shrink: 0;
@@ -314,18 +285,6 @@ input:checked + .radioDot {
 
 input:checked ~ .radioTitle {
   font-weight: var(--font-weight-bold);
-}
-
-.radioNote {
-  font-size: var(--font-size-caption);
-  color: var(--color-text-sub);
-}
-
-.radioExtra {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 0 14px 32px;
 }
 
 .radioRow {
@@ -517,17 +476,6 @@ input:checked ~ .radioTitle {
 
 .hash {
   color: var(--color-accent-text);
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 14px;
-  background: var(--color-surface);
-  font-size: 13px;
-  font-weight: var(--font-weight-semibold);
 }
 
 .badgeInk {

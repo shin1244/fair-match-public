@@ -1,20 +1,22 @@
-// 로그인 전 화면: S01 시작, S02 인증 방식(모집 지역이 있는 시즌은 위치 확인), S02b 메일 인증(가입·로그인), 초대 링크.
-import { useState } from 'react'
-import { Navigate, redirect, useLoaderData, useLocation, useNavigate, useSearchParams, type LoaderFunctionArgs } from 'react-router'
-import type { RecruitArea, Route } from '../../api/types'
+// 로그인 전 화면: S01 시작, S02 위치 확인, S02b 가입 정보, S02c 휴대폰 인증(가입·로그인), 운영자가 보낸 가입 링크.
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, redirect, useLoaderData, useNavigate, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import type { ConsentKind } from '../../api/types'
 import { checkArea } from '../../logic/area'
-import { recruitLabel } from '../../logic/distance'
+import { resumePath } from '../../logic/flow'
+import { ADULT_AGE, isAdult, parseBirthDigits } from '../../logic/signup'
 import { formatSeoul } from '../../logic/time'
+import { normalizePhone } from '../../logic/validate'
 import { MessageScreen } from '../../screens/message'
-import { AreaScreen, AuthRouteScreen, EmailScreen, StartScreen, type AreaState } from '../../screens/onboarding'
-import { api, orNull, unwrap } from '../api'
+import { AreaScreen, PhoneScreen, SignUpInfoScreen, StartScreen, type AreaState } from '../../screens/onboarding'
+import { api, orNull, sid, unwrap } from '../api'
+import { DEMO } from '../demo'
 import { currentPosition } from '../location'
 import { paths } from '../paths'
+import { sendCode, type SentCode } from '../phoneAuth'
 import { useBack, useRun, useSeason, useSheet } from '../session'
-import { recruitOpen, SeasonRulesSheet } from './common'
-
-const ROUTES: readonly Route[] = ['work', 'school', 'invite', 'area']
-const isRoute = (v: string | null): v is Route => !!v && (ROUTES as readonly string[]).includes(v)
+import { clearSignUp, signUpDraft, startSignUp, updateSignUp, type SignUpDraft } from '../signupDraft'
+import { openDoc, recruitOpen, SeasonRulesSheet } from './common'
 
 // ─── S01 시작 ───────────────────────────────────────────
 
@@ -23,17 +25,22 @@ export function StartRoute() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { open } = useSheet()
-  const invite = params.get('invite')
+  const inviteCode = params.get('invite')
   const note = recruitOpen(season)
-    ? `${recruitLabel(season)} · ${formatSeoul(season.schedule.recruit_ends_at, 'date')}까지 모집해요`
+    ? `${season.recruit_area.name} · ${formatSeoul(season.schedule.recruit_ends_at, 'date')}까지 모집해요`
     : '이번 시즌 모집은 끝났어요. 다음 시즌에 만나요.'
+  const join = () => {
+    if (!inviteCode) return navigate(paths.join)
+    startSignUp({ route: 'invite', inviteCode })
+    navigate(paths.joinInfo)
+  }
   return (
     <>
       <StartScreen
         seasonName={season.name}
-        recruitArea={season.recruit_area?.name ?? null}
+        recruitArea={season.recruit_area.name}
         recruitNote={note}
-        onJoin={() => navigate(invite ? `${paths.joinEmail}?route=invite&code=${encodeURIComponent(invite)}` : paths.join)}
+        onJoin={join}
         onLogin={() => navigate(paths.login)}
         onRules={() => open('rules')}
       />
@@ -42,27 +49,17 @@ export function StartRoute() {
   )
 }
 
-// ─── S02 인증 방식 ───────────────────────────────────────
+// ─── S02 위치 확인 ───────────────────────────────────────
 
-export function AuthRouteRoute() {
-  const { recruit_area } = useSeason()
-  const navigate = useNavigate()
-  const back = useBack()
-  if (recruit_area) return <AreaRoute area={recruit_area} />
-  return <AuthRouteScreen onBack={() => back(paths.start)} onSelect={(route) => navigate(`${paths.joinEmail}?route=${route}`)} />
-}
-
-/** 데모(목 서버)에서는 어디서나 가입 화면을 볼 수 있게 위치 확인을 건너뛸 수 있습니다. 빌드에는 들어가지 않습니다. */
-const DEMO = import.meta.env.DEV && import.meta.env.VITE_MOCK !== 'off'
-
-/** 위치 확인을 통과했다는 표시. 메일 인증 화면이 확인합니다. 좌표는 남기지 않습니다. */
-const PASSED = { areaPassed: true }
-
-function AreaRoute({ area }: { area: RecruitArea }) {
+export function AreaRoute() {
+  const { recruit_area: area } = useSeason()
   const navigate = useNavigate()
   const back = useBack()
   const [state, setState] = useState<AreaState>('ask')
-  const pass = () => navigate(`${paths.joinEmail}?route=area`, { state: PASSED })
+  const pass = () => {
+    startSignUp({ route: 'area' }) // 통과했다는 것만 남기고 좌표는 버립니다
+    navigate(paths.joinInfo)
+  }
   const check = async () => {
     setState('checking')
     const r = await currentPosition()
@@ -76,125 +73,203 @@ function AreaRoute({ area }: { area: RecruitArea }) {
       area={area.name}
       state={state}
       onCheck={() => void check()}
+      // 데모에서는 어디서나 가입 화면을 볼 수 있게 위치 확인을 건너뛸 수 있습니다.
       secondary={DEMO ? { label: '데모: 위치 확인 건너뛰기', onClick: pass } : undefined}
       onBack={() => back(paths.start)}
     />
   )
 }
 
-// ─── S02b 메일 인증 ──────────────────────────────────────
+// ─── S02b 가입 정보 ──────────────────────────────────────
 
-/** 가입(/join/email?route=&code=)과 로그인(/login)이 같은 화면을 씁니다. */
-export function EmailRoute({ mode }: { mode: 'signup' | 'login' }) {
+export async function signUpInfoLoader() {
+  // 위치 확인이나 가입 링크를 거치지 않았으면(새로고침 포함) 처음부터
+  if (!signUpDraft()) throw redirect(paths.join)
+  return unwrap(api.GET('/consents/current'))
+}
+
+export function SignUpInfoRoute() {
+  const { documents } = useLoaderData<typeof signUpInfoLoader>()
+  const navigate = useNavigate()
+  const back = useBack()
+  const [draft, setDraft] = useState(signUpDraft)
+  const [birthError, setBirthError] = useState<string | null>(null)
+  if (!draft) return <Navigate to={paths.join} replace />
+
+  // 민감정보(종교) 동의는 그 문항에서 따로 받습니다.
+  const asked = documents.filter((d) => d.kind !== 'sensitive')
+  const agreed = (d: (typeof documents)[number]) => draft.consents.some((c) => c.kind === d.kind && c.version === d.version)
+  const change = (next: Partial<SignUpDraft>) => {
+    updateSignUp(next)
+    setDraft(signUpDraft())
+  }
+  const toggle = (kind: ConsentKind) =>
+    change({ consents: asked.filter((d) => (d.kind === kind ? !agreed(d) : agreed(d))).map((d) => ({ kind: d.kind, version: d.version })) })
+
+  const next = () => {
+    const birthDate = parseBirthDigits(draft.birthDigits)
+    if (!birthDate) return setBirthError('생년월일을 다시 확인해 주세요.')
+    if (!isAdult(birthDate, new Date())) return setBirthError(`만 ${ADULT_AGE}세 이상만 참가할 수 있어요.`)
+    navigate(paths.joinPhone)
+  }
+
+  return (
+    <SignUpInfoScreen
+      birthDigits={draft.birthDigits}
+      birthError={birthError}
+      gender={draft.gender}
+      consents={asked.map((d) => ({ kind: d.kind, title: d.title, required: d.required, checked: agreed(d) }))}
+      onBirth={(birthDigits) => {
+        change({ birthDigits })
+        setBirthError(null)
+      }}
+      onGender={(gender) => change({ gender })}
+      onToggle={toggle}
+      onView={(kind) => openDoc(asked.find((d) => d.kind === kind)!.url)}
+      onNext={next}
+      onBack={() => back(paths.join)}
+    />
+  )
+}
+
+// ─── S02c 휴대폰 인증 ────────────────────────────────────
+
+/** 문자를 다시 받을 수 있을 때까지. 한 번 보낼 때마다 요금이 들어서 연달아 누르지 못하게 합니다. */
+const RESEND_SECONDS = 30
+
+/** 가입(/join/phone)과 로그인(/login)이 같은 화면을 씁니다. */
+export function PhoneRoute({ mode }: { mode: 'signup' | 'login' }) {
   const season = useSeason()
   const navigate = useNavigate()
   const back = useBack()
-  const [params] = useSearchParams()
-  const route = isRoute(params.get('route')) ? (params.get('route') as Route) : 'work'
-  const inviteCode = params.get('code')
-  const location = useLocation()
-  const areaPassed = (location.state as Partial<typeof PASSED> | null)?.areaPassed === true
-  const [stage, setStage] = useState<'email' | 'code'>('email')
-  const [email, setEmail] = useState('')
+  const [draft] = useState(signUpDraft)
+  const [sent, setSent] = useState<SentCode | null>(null)
+  const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
-  const [challenge, setChallenge] = useState<string | null>(null)
+  const [noAccount, setNoAccount] = useState(false)
+  const [wait, setWait] = useState(0)
+  /** 확인을 마친 토큰. 코드는 한 번만 쓸 수 있어서, 서버 요청만 실패했을 때 다시 씁니다. */
+  const token = useRef<string | null>(null)
   const { busy, error, setError, run } = useRun()
 
-  // 모집 지역이 있는 시즌은 초대 링크가 아니면 위치 확인을 먼저 거칩니다. 없는 시즌에는 위치 확인 경로가 없습니다.
-  if (mode === 'signup' && route !== 'invite' && (season.recruit_area ? !(route === 'area' && areaPassed) : route === 'area')) {
-    return <Navigate to={paths.join} replace />
+  useEffect(() => {
+    if (wait === 0) return
+    const t = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
+
+  const birthDate = draft && parseBirthDigits(draft.birthDigits)
+  const gender = draft?.gender
+  if (mode === 'signup' && !(draft && birthDate && gender)) return <Navigate to={draft ? paths.joinInfo : paths.join} replace />
+
+  const toPhone = () => {
+    setSent(null)
+    setCode('')
+    token.current = null
   }
 
-  if (mode === 'signup' && route === 'invite' && !inviteCode) {
-    return (
-      <MessageScreen
-        title={season.invites_open ? '초대 링크로\n들어와 주세요' : '받은 링크로\n들어와 주세요'}
-        lead={
-          season.invites_open
-            ? '친구에게 받은 초대 링크를 누르면 이 단계로 바로 이어져요. 초대장은 한 장에 한 사람만 쓸 수 있어요.'
-            : '운영자에게 받은 링크를 누르면 이 단계로 바로 이어져요. 링크는 한 사람만 쓸 수 있어요.'
-        }
-        onBack={() => back(paths.join)}
-        secondary={{ label: '다른 방법 고르기', onClick: () => navigate(paths.join, { replace: true }) }}
-      />
-    )
-  }
-
-  const send = () =>
-    run(async () => {
-      const body =
-        mode === 'login'
-          ? { email: email.trim(), intent: 'login' as const }
-          : { email: email.trim(), intent: 'signup' as const, route, ...(inviteCode ? { invite_code: inviteCode } : {}) }
-      const r = await unwrap(api.POST('/auth/email/start', { body }))
-      setChallenge(r.challenge_id)
+  const send = () => {
+    const number = normalizePhone(phone)
+    if (!number) return setError('휴대폰 번호를 다시 확인해 주세요.')
+    setNoAccount(false)
+    void run(async () => {
+      const next = await sendCode(number)
       setCode('')
-      setStage('code')
+      token.current = null
+      setSent(next)
+      setWait(RESEND_SECONDS)
     })
+  }
+
+  const signUp = async (id_token: string) => {
+    if (!(draft && birthDate && gender)) return
+    const r = await unwrap(
+      api.POST('/auth/signup', {
+        body: {
+          id_token,
+          client: 'web',
+          route: draft.route,
+          ...(draft.inviteCode ? { invite_code: draft.inviteCode } : {}),
+          birth_date: birthDate,
+          gender,
+          consents: draft.consents,
+        },
+      }),
+    )
+    clearSignUp()
+    // 이미 있던 계정이면 홈에서 이어서. 참가 신청 시작이 실패해도 가입은 끝났으니 홈에서 다시 누르면 됩니다.
+    const entry = r.created ? await unwrap(api.POST('/seasons/{season_id}/entry', { params: { path: sid(season) } })).catch(() => null) : null
+    navigate(entry?.status === 'onboarding' ? resumePath(entry.onboarding.missing) : paths.home, { replace: true })
+  }
+
+  const logIn = async (id_token: string) => {
+    await unwrap(api.POST('/auth/login', { body: { id_token, client: 'web' } }))
+    navigate(paths.home, { replace: true })
+  }
 
   const verify = () =>
-    run(async () => {
-      if (!challenge) return
-      const r = await unwrap(api.POST('/auth/email/verify', { body: { challenge_id: challenge, code, client: 'web' } }))
-      // 새로 가입했으면 본인 인증(S02c)으로, 이미 있던 계정이면 홈에서 이어서
-      navigate(mode === 'signup' && r.created ? paths.verify : paths.home, { replace: true })
-    })
+    run(
+      async () => {
+        if (!sent) return
+        token.current ??= await sent.confirm(code)
+        await (mode === 'signup' ? signUp : logIn)(token.current)
+      },
+      (e) => {
+        if (e.code !== 'phone_unverified' && e.code !== 'no_account') return false
+        toPhone()
+        setNoAccount(e.code === 'no_account')
+        setError(e.message)
+        return true
+      },
+    )
 
   return (
-    <EmailScreen
-      route={route}
+    <PhoneScreen
       mode={mode}
-      stage={stage}
-      email={email}
+      stage={sent ? 'code' : 'phone'}
+      phone={phone}
       code={code}
       error={error}
       busy={busy}
-      onEmailChange={(v) => {
-        setEmail(v)
+      wait={wait}
+      onPhone={(v) => {
+        setPhone(v)
         setError(null)
       }}
-      onCodeChange={(v) => {
+      onCode={(v) => {
         setCode(v.replace(/\D/g, '').slice(0, 6))
         setError(null)
       }}
       onSend={send}
-      onVerify={verify}
-      onResend={send}
+      onVerify={() => void verify()}
+      onJoin={noAccount ? () => navigate(paths.join) : undefined}
       onBack={() => {
-        if (stage === 'code') {
-          setStage('email')
-          setError(null)
-        } else back(mode === 'login' ? paths.start : paths.join)
+        if (!sent) return back(mode === 'login' ? paths.start : paths.joinInfo)
+        toPhone()
+        setError(null)
       }}
     />
   )
 }
 
-// ─── 초대 링크 /i/:code ──────────────────────────────────
+// ─── 가입 링크 /i/:code ──────────────────────────────────
 
-/** 초대장이 쓸 수 있으면 시작 화면(S01)으로 보내고, 참가 신청하기를 누르면 초대 경로 메일 인증으로 이어집니다. */
+/** 쓸 수 있는 링크면 시작 화면(S01)으로 보내고, 참가 신청하기를 누르면 위치 확인 없이 가입 정보로 이어집니다. */
 export async function inviteLoader({ params }: LoaderFunctionArgs) {
   const code = params.code ?? ''
-  const invite = await orNull(unwrap(api.GET('/invites/{code}', { params: { path: { code } } })), 'not_found', 'invite_invalid')
+  const invite = await orNull(unwrap(api.GET('/invites/{code}', { params: { path: { code } } })), 'not_found')
   if (invite?.valid) throw redirect(`${paths.start}?invite=${encodeURIComponent(code)}`)
   return { found: invite !== null }
 }
 
 export function InviteRoute() {
   const { found } = useLoaderData<typeof inviteLoader>()
-  const { invites_open } = useSeason()
   const navigate = useNavigate()
   return (
     <MessageScreen
       eyebrow="INVITATION"
-      title={invites_open ? '쓸 수 없는\n초대장이에요' : '쓸 수 없는\n링크예요'}
-      lead={
-        !found
-          ? '주소가 잘못됐어요. 받은 링크를 다시 눌러 주세요.'
-          : invites_open
-            ? '이미 쓴 초대장이거나 초대한 사람이 거둔 초대장이에요. 초대장은 한 장에 한 사람만 쓸 수 있어요.'
-            : '이미 쓴 링크이거나 운영자가 거둔 링크예요. 링크는 한 사람만 쓸 수 있어요.'
-      }
+      title={'쓸 수 없는\n링크예요'}
+      lead={found ? '모집이 끝났거나 새 링크로 바뀌었어요. 보내 준 사람에게 다시 물어봐 주세요.' : '주소가 잘못됐어요. 받은 링크를 다시 눌러 주세요.'}
       primary={{ label: '처음으로', onClick: () => navigate(paths.start, { replace: true }) }}
     />
   )
