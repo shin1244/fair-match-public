@@ -7,6 +7,7 @@
 </p>
 <p align="center">
   <a href="matchcore/README.md">매칭 알고리즘</a> &nbsp;·&nbsp;
+  <a href="docs/research.md">참고 논문과 실험</a> &nbsp;·&nbsp;
   <a href="web/README.md">웹 데모</a> &nbsp;·&nbsp;
   <a href="api/README.md">API 명세</a> &nbsp;·&nbsp;
   <a href="LICENSE">GNU AGPLv3</a>
