@@ -182,8 +182,6 @@ export interface InviteTicket {
   /** '여성' 또는 '남성' */
   genderLabel: string
   remaining: number
-  /** 부족한 성별이면 true(우선권 보상 있음) */
-  rewardable: boolean
 }
 
 export function InviteScreen(p: {
@@ -211,9 +209,7 @@ export function InviteScreen(p: {
           <div className={x.ticketTop}>
             <Eyebrow color="var(--color-accent-text)">{p.seasonName} · 초대장</Eyebrow>
             <div className={x.ticketName}>{p.main.genderLabel} 친구 초대</div>
-            <div className={x.ticketNote}>
-              {p.main.rewardable ? '친구가 시즌을 마치면 다음 시즌 우선권을 드려요.' : '지금은 성비가 맞아서 우선권 보상은 없어요.'}
-            </div>
+            <div className={x.ticketNote}>IT 업계나 이공계가 아니어도 참가할 수 있어요.</div>
           </div>
           <div className={x.ticketBottom}>
             <span>남은 초대장 {p.main.remaining}장</span>

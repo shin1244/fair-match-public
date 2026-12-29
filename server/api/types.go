@@ -476,12 +476,11 @@ type FeedbackInput struct {
 // ─── 초대 ─────────────────────────────────────────────────────────────────
 
 type Invite struct {
-	Code       string    `json:"code"`
-	URL        string    `json:"url"`
-	Gender     string    `json:"gender"`
-	Rewardable bool      `json:"rewardable"`
-	Status     string    `json:"status"` // open, claimed, redeemed, revoked
-	CreatedAt  time.Time `json:"created_at"`
+	Code      string    `json:"code"`
+	URL       string    `json:"url"`
+	Gender    string    `json:"gender"`
+	Status    string    `json:"status"` // open, claimed, redeemed, revoked
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type InviteOverview struct {
@@ -492,10 +491,9 @@ type InviteOverview struct {
 }
 
 type InviteQuota struct {
-	Gender     string `json:"gender"`
-	Limit      int    `json:"limit"`
-	Remaining  int    `json:"remaining"`
-	Rewardable bool   `json:"rewardable"`
+	Gender    string `json:"gender"`
+	Limit     int    `json:"limit"`
+	Remaining int    `json:"remaining"`
 }
 
 // InviteCreateInput 은 POST /seasons/{id}/invites 의 본문이다.
