@@ -7,6 +7,7 @@
 확인 수준은 이렇게 나눕니다.
 
 - **원문**: 논문 본문이나 저자 원고를 읽었습니다. 일부만 읽었으면 범위를 적었습니다.
+- **원문 일부**: 본문에서 여기 적은 내용이 나오는 부분만 확인했습니다.
 - **초록**: 초록만 읽었습니다.
 - **미확인**: 다른 글에 인용된 내용만 봤습니다. 근거로 쓰지 않고 테스트로 따로 확인합니다.
 
@@ -28,12 +29,25 @@
 
 | 논문 | 확인 | 참고한 내용 |
 | --- | --- | --- |
-| [Pronk & Denissen (2020)](https://doi.org/10.1177/1948550619866189), A Rejection Mind-Set: Choice Overload in Online Dating | 초록 | 후보를 계속 볼수록 수락할 확률이 처음보다 평균 27% 낮아졌습니다. 스와이프 대신 후보를 최대 8명만 보여 줍니다. 8명이라는 수의 근거는 아닙니다. |
+| [Pronk & Denissen (2020)](https://doi.org/10.1177/1948550619866189), A Rejection Mind-Set: Choice Overload in Online Dating | 원문 일부 | 후보를 계속 볼수록 수락할 확률이 처음보다 평균 27% 낮아졌습니다. 스와이프 대신 후보를 최대 8명만 보여 줍니다. 8명이라는 수의 근거는 아닙니다. |
 | [Ashlagi, Kanoria & Leshno (2017)](https://doi.org/10.1086/689869), Unbalanced Random Matching Markets: The Stark Effect of Competition | 초록 | 한쪽이 조금만 많아도 많은 쪽이 크게 불리해집니다. 그래서 성비를 맞춥니다. 무작위 선호를 가정한 결과입니다. |
 | [Lee & Niederle (2015)](https://doi.org/10.1007/s10683-014-9425-9), Propose with a Rose? Signaling in Internet Dating Markets | 원문 | 한국 온라인 데이팅 현장 실험에서 수가 제한된 '장미'를 붙인 신청의 수락률이 3.3%p(약 20%) 높았습니다. 신청을 수락하는 구조라 순위를 매기는 이 서비스와는 다릅니다. |
 | [Coles, Kushnir & Niederle (2013)](https://doi.org/10.1257/mic.5.2.99), Preference Signaling in Matching Markets | 초록 | 관심을 한 곳에만 표시하게 하면 매칭 수가 늘어납니다. |
 | [Eastwick, Finkel, Mochon & Ariely (2007)](https://doi.org/10.1111/j.1467-9280.2007.01897.x), Selective Versus Unselective Romantic Desire | 원문 | 한 사람에게만 보인 호감은 돌아오는 편이고, 두루 보인 호감은 덜 돌아왔습니다. |
 | [Sönmez & Ünver (2010)](https://econpapers.repec.org/RePEc:ier:iecrev:v:51:y:2010:i:1:p:99-123), Course Bidding at Business Schools | 초록 | 입찰 하나가 선호 표현과 우선권을 함께 맡으면 실제 선호가 왜곡될 수 있습니다. 그래서 포인트 입찰 대신 순위를 받습니다. |
+
+### 스와이프와 까다로움
+
+| 논문 | 확인 | 참고한 내용 |
+| --- | --- | --- |
+| [Bruch & Newman (2018)](https://doi.org/10.1126/sciadv.aap9815), Aspirational Pursuit of Mates in Online Dating Markets | 원문 일부 | 2014년 미국 네 도시의 이성애자 이용자는 남녀 모두 자신보다 평균 25% 더 인기 있는 상대에게 연락했습니다. 차이가 클수록 답장이 줄었습니다. |
+| [Hitsch, Hortaçsu & Ariely (2010)](https://doi.org/10.1257/aer.100.1.130), Matching and Sorting in Online Dating | 초록 | 온라인 데이팅에서 실제로 맺어진 상대가 게일-섀플리 알고리즘으로 예측한 안정 매칭과 비슷했습니다. |
+| [Thomas, Binder & Matthes (2022)](https://doi.org/10.1016/j.chb.2021.106977), The Agony of Partner Choice | 초록 | 프로필 91개를 본 집단은 11개를 본 집단보다 선택이 버겁다고 느끼고 혼자 남을까 봐 더 두려워했으며, 그 순간의 자존감이 낮았습니다. |
+| [Tyson 외 (2016)](https://arxiv.org/abs/1607.01952), A First Look at User Activity on Tinder | 원문 일부 | 틴더에서 '좋아요'가 매칭으로 이어진 비율은 여성 프로필 10.5%, 남성 프로필 0.6%였습니다. 본 사람의 10% 이하에게만 '좋아요'를 누른다는 답은 여성 41명 중 59%, 남성 90명 중 9%였습니다. |
+| [Strubel & Petrie (2017)](https://doi.org/10.1016/j.bodyim.2017.02.006), Love Me Tinder: Body Image and Psychosocial Functioning Among Men and Women | 초록 | 남성 틴더 이용자는 비이용자보다 자존감이 낮았습니다. 남성 이용자는 31명뿐이었습니다. |
+| [Strübel & Petrie (2022)](https://digitalcommons.uri.edu/tmd_facpubs/76), Tinder Use, Gender, and the Psychosocial Functioning of Young Adults | 초록 | **반대 근거입니다.** 같은 저자들의 후속 연구에서 틴더 이용은 심리적 안녕과 관련이 없었습니다. |
+| [Cela & Wood (2026)](https://doi.org/10.1038/s44271-026-00488-7), A Systematic Review and Meta-Analysis of the Mental Health Correlates of Swiping-Based Dating App Use | 원문 일부 | 연구 27건을 모으니 스와이프 앱 이용자가 강박적 사용 같은 행동 조절 문제를 더 보고했습니다(g=0.44, 연구 6건). 대부분 한 시점의 조사라 원인은 알 수 없습니다. |
+| [Gelastopoulos (2026)](https://arxiv.org/abs/2606.31802), Feedback Dynamics in Matching Networks Drive Behavioral Differentiation Despite Overlapping Objectives | 원문 일부 | 원하는 만큼 맺어지지 않으면 덜 가리고 넘치면 더 가린다고 두면, 남녀 수가 같아도 한쪽만 아주 까다로워질 수 있습니다. 이론 모형이고 실제 자료로 검증되지 않았습니다. 동료 심사를 거쳤는지는 확인하지 못했습니다. |
 
 ### 설문
 
@@ -45,6 +59,35 @@
 | [Luo & Klohnen (2005)](https://doi.org/10.1037/0022-3514.88.2.304), Assortative Mating and Marital Quality in Newlyweds | 초록 | **반대 근거입니다.** 신혼부부의 성격이 비슷할수록 결혼의 질이 높았습니다. |
 | [Galesic & Bosnjak (2009)](https://doi.org/10.1093/poq/nfp031), Effects of Questionnaire Length on Participation | 초록 | 설문이 길다고 안내할수록 시작하고 끝내는 사람이 줄었습니다. 설문을 12문항 안팎으로 둡니다. 12라는 수의 근거는 아닙니다. |
 | [Montoya, Horton & Kirchner (2008)](https://doi.org/10.1177/0265407508096700), Is Actual Similarity Necessary for Attraction? | 초록 | 비슷한 사람에게 끌리는 효과는 만나기 전과 만남 초반에 나타나고, 이미 사귀는 사이에서는 뚜렷하지 않았습니다. 공통점은 대화 거리로만 보여 줍니다. |
+
+## 스와이프와 성비에 대한 가설
+
+이 프로젝트를 만들면서 세운 가설 두 가지입니다. 가설 전체를 한 번에 검증한 연구는 찾지 못해서 부분마다 근거를 따로 적었습니다.
+
+**가설 1. 스와이프는 안정 매칭에서 만날 상대보다 위를 계속 노리게 한다.**
+
+| 부분 | 근거 | 내용 |
+| --- | --- | --- |
+| 자신보다 인기 있는 상대에게 시도한다 | 있음 | Bruch & Newman (2018). 메시지를 보내는 사이트의 자료라 스와이프 때문이라고 할 수는 없습니다. |
+| 계속 넘기면 눈이 높아진다 | 일부 | Pronk & Denissen (2020)에서 볼수록 수락률이 떨어졌습니다. 저자들은 사진에 대한 만족과 잘될 거라는 기대가 함께 줄어든 결과로 설명합니다. |
+| 안정 매칭에서 만날 상대보다 위를 노린다 | 못 찾음 | 직접 잰 연구를 찾지 못했습니다. Hitsch 외 (2010)에서는 실제로 맺어진 상대가 안정 매칭의 예측과 비슷했습니다. |
+| 짧은 영상처럼 뇌를 자극한다 | 못 찾음 | 직접 잰 연구를 찾지 못했습니다. Cela & Wood (2026)는 앱의 보상 구조가 불규칙한 보상과 닮았다고 해석하지만 검증하지는 않았습니다. |
+
+**가설 2. 성비가 기울면 여성은 더 까다로워지고 남성은 자존감이 낮아진다.**
+
+| 부분 | 근거 | 내용 |
+| --- | --- | --- |
+| 여성이 더 까다롭게 고른다 | 있음 | Tyson 외 (2016). Pronk & Denissen (2020)의 세 연구에서도 남성이 여성보다 더 많이 수락했습니다. |
+| 남성의 자존감이 낮아진다 | 엇갈림 | Strubel & Petrie의 2017년 연구에서는 낮았지만 2022년 연구에서는 심리적 안녕과 관련이 없었습니다. 자존감이 낮은 사람이 앱을 더 쓰는 것일 수도 있습니다. |
+| 성비가 원인이다 | 못 찾음 | 실제 자료로 확인한 연구를 찾지 못했습니다. Gelastopoulos (2026)의 모형에서는 남녀 수가 같아도 한쪽이 까다로워집니다. |
+
+**설계와의 관계.** Gelastopoulos의 모형에서는 만나는 사람 수를 줄이면 까다로운 쪽이 덜 가리게 됩니다. 후보 수를 제한하는 이론적 근거로만 씁니다.
+
+- 만나는 사람 수가 원하는 매칭 수와 비슷해질 만큼 줄어야 까다로움이 거의 사라집니다. 후보 8명이면 충분하다는 뜻은 아닙니다.
+- 맺어진 사람이 바로 다시 상대를 찾는다고 가정합니다. 한 시즌에 한 번 맺는 이 서비스와 다릅니다.
+- 성비를 맞추는 근거로는 쓰지 않습니다. 성비를 맞추는 이유는 한 사람이 한 명과만 맺어져서, 많은 쪽에서 남는 사람은 짝을 얻을 수 없기 때문입니다.
+
+**시즌 1에서 볼 것.** 앞 순위에 둔 상대가 자신보다 높은 순위를 많이 받은 사람인지, 남녀가 각각 후보 몇 명에게 순위를 매기는지 봅니다. 스와이프를 쓰는 비교 집단이 없어서 스와이프의 효과는 알 수 없습니다.
 
 ## 실험
 
