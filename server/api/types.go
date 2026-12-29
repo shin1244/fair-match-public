@@ -20,9 +20,7 @@ type Season struct {
 	Name        string         `json:"name"`
 	Phase       string         `json:"phase"` // recruiting, browsing, ranking, announced, closed
 	CandidatesK int            `json:"candidates_k"`
-	RecruitArea *RecruitArea   `json:"recruit_area"` // 없으면 null
-	InvitesOpen bool           `json:"invites_open"` // 참가자가 친구를 초대할 수 있는지
-	RegionScope []SidoScope    `json:"region_scope"`
+	RecruitArea RecruitArea    `json:"recruit_area"`
 	Schedule    SeasonSchedule `json:"schedule"`
 	Stats       SeasonStats    `json:"stats"`
 }
@@ -38,11 +36,6 @@ type AreaZone struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
 	RadiusM   int     `json:"radius_m"`
-}
-
-type SidoScope struct {
-	SidoCode string `json:"sido_code"`
-	SidoName string `json:"sido_name"`
 }
 
 type SeasonSchedule struct {
@@ -62,32 +55,8 @@ type SeasonStats struct {
 	ExpectedMatchPct *float64 `json:"expected_match_pct"`
 }
 
-type Region struct {
-	Code      string `json:"code"`
-	SidoName  string `json:"sido_name"`
-	Name      string `json:"name"`
-	ShortName string `json:"short_name"`
-}
-
-// RegionList 는 GET /regions 의 응답이다.
-type RegionList struct {
-	Regions []Region `json:"regions"`
-}
-
-type RegionReach struct {
-	Origin Region       `json:"origin"`
-	Levels []ReachLevel `json:"levels"`
-}
-
-type ReachLevel struct {
-	Level      int      `json:"level"`
-	Label      string   `json:"label"`
-	AllRegions bool     `json:"all_regions"`
-	Regions    []Region `json:"regions"`
-}
-
 type ConsentDocument struct {
-	Kind     string `json:"kind"` // terms, privacy, sensitive
+	Kind     string `json:"kind"` // terms, privacy, adult, sensitive, retention
 	Version  string `json:"version"`
 	Title    string `json:"title"`
 	URL      string `json:"url"`
@@ -99,9 +68,9 @@ type ConsentList struct {
 	Documents []ConsentDocument `json:"documents"`
 }
 
+// InvitePublic 은 운영자가 보낸 가입 링크의 상태다.
 type InvitePublic struct {
 	Valid  bool         `json:"valid"`
-	Gender string       `json:"gender"`
 	Season InviteSeason `json:"season"`
 }
 
@@ -113,24 +82,20 @@ type InviteSeason struct {
 
 // ─── 인증 ─────────────────────────────────────────────────────────────────
 
-type EmailStartRequest struct {
-	Email      string `json:"email"`
-	Intent     string `json:"intent"`                // signup, login
-	Route      string `json:"route,omitempty"`       // work, school, invite, area
-	InviteCode string `json:"invite_code,omitempty"` // route 가 invite 일 때
+// SignUpRequest 는 휴대폰 인증을 마친 사람의 가입 요청이다. 번호는 IDToken 에서만 읽는다.
+type SignUpRequest struct {
+	IDToken    string        `json:"id_token"`
+	Client     string        `json:"client"`                // web, app
+	Route      string        `json:"route"`                 // area, invite
+	InviteCode string        `json:"invite_code,omitempty"` // route 가 invite 일 때
+	BirthDate  string        `json:"birth_date"`            // YYYY-MM-DD. 나이를 확인한 뒤 출생 연도만 저장한다
+	Gender     string        `json:"gender"`
+	Consents   []ConsentItem `json:"consents"`
 }
 
-type EmailStartResponse struct {
-	ChallengeID        string        `json:"challenge_id"`
-	ExpiresAt          time.Time     `json:"expires_at"`
-	ResendAfterSeconds int           `json:"resend_after_seconds"`
-	Organization       *Organization `json:"organization,omitempty"`
-}
-
-type EmailVerifyRequest struct {
-	ChallengeID string `json:"challenge_id"`
-	Code        string `json:"code"`
-	Client      string `json:"client"` // web, app
+type LogInRequest struct {
+	IDToken string `json:"id_token"`
+	Client  string `json:"client"` // web, app
 }
 
 type AuthResult struct {
@@ -141,17 +106,6 @@ type AuthResult struct {
 	SessionToken string `json:"session_token,omitempty"`
 	// SessionExpiresAt 은 쿠키의 만료 시각이다. 본문에는 나가지 않는다.
 	SessionExpiresAt time.Time `json:"-"`
-}
-
-type IdentityStartResponse struct {
-	VerificationID string         `json:"verification_id"`
-	Provider       string         `json:"provider"`
-	Params         map[string]any `json:"params"`
-}
-
-type IdentityCompleteRequest struct {
-	VerificationID string         `json:"verification_id"`
-	ProviderResult map[string]any `json:"provider_result"`
 }
 
 type ConsentRequest struct {
@@ -165,26 +119,17 @@ type ConsentItem struct {
 
 // ─── 계정 ─────────────────────────────────────────────────────────────────
 
-type Organization struct {
-	Kind string `json:"kind"` // company, school
-	Name string `json:"name"`
-}
-
 type Me struct {
-	ID           string        `json:"id"`
-	Email        string        `json:"email"`
-	Route        string        `json:"route"`
-	Organization *Organization `json:"organization"`
-	Identity     MeIdentity    `json:"identity"`
-	Consents     []MeConsent   `json:"consents"`
-	NotifyEmail  bool          `json:"notify_email"`
-	CreatedAt    time.Time     `json:"created_at"`
-}
-
-type MeIdentity struct {
-	Verified  bool    `json:"verified"`
-	Gender    *string `json:"gender"`
-	BirthYear *int    `json:"birth_year"`
+	ID        string  `json:"id"`
+	Route     string  `json:"route"`
+	Gender    string  `json:"gender"`
+	BirthYear int     `json:"birth_year"`
+	Email     *string `json:"email"` // 단계 알림을 받을 주소. 확인하지 않은 값이다
+	// CompanyDomain 은 '같은 회사 빼기'에 쓰는 도메인이다(rules.CompanyDomain). 확인한 소속이 아니다.
+	CompanyDomain *string     `json:"company_domain"`
+	Consents      []MeConsent `json:"consents"`
+	NotifyEmail   bool        `json:"notify_email"`
+	CreatedAt     time.Time   `json:"created_at"`
 }
 
 type MeConsent struct {
@@ -194,7 +139,8 @@ type MeConsent struct {
 }
 
 type MePatch struct {
-	NotifyEmail *bool `json:"notify_email,omitempty"`
+	Email       *string `json:"email,omitempty"`
+	NotifyEmail *bool   `json:"notify_email,omitempty"`
 }
 
 type Profile struct {
@@ -255,7 +201,6 @@ type Entry struct {
 	Status         string             `json:"status"` // onboarding, ready, waitlisted, cancelled, removed
 	Gender         string             `json:"gender"`
 	Age            EntryAge           `json:"age"`
-	Location       EntryLocation      `json:"location"`
 	ExcludeSameOrg bool               `json:"exclude_same_org"`
 	RematchOptIn   bool               `json:"rematch_opt_in"`
 	Onboarding     OnboardingProgress `json:"onboarding"`
@@ -265,11 +210,6 @@ type Entry struct {
 type EntryAge struct {
 	BirthYearMin *int `json:"birth_year_min"`
 	BirthYearMax *int `json:"birth_year_max"`
-}
-
-type EntryLocation struct {
-	Region        *Region `json:"region"`
-	DistanceLevel *int    `json:"distance_level"`
 }
 
 type OnboardingProgress struct {
@@ -290,8 +230,6 @@ type EntryProgress struct {
 type EntryPatch struct {
 	BirthYearMin   Nullable[int] `json:"birth_year_min,omitzero"`
 	BirthYearMax   Nullable[int] `json:"birth_year_max,omitzero"`
-	RegionCode     *string       `json:"region_code,omitempty"`
-	DistanceLevel  *int          `json:"distance_level,omitempty"`
 	ExcludeSameOrg *bool         `json:"exclude_same_org,omitempty"`
 	RematchOptIn   *bool         `json:"rematch_opt_in,omitempty"`
 }
@@ -376,7 +314,6 @@ type CandidateSummary struct {
 	HeightCM     int      `json:"height_cm"`
 	BodyType     string   `json:"body_type"`
 	BirthYear    int      `json:"birth_year"`
-	RegionName   string   `json:"region_name"`
 	Headline     *string  `json:"headline"`
 	CoverPhoto   PhotoRef `json:"cover_photo"`
 	Viewed       bool     `json:"viewed"`
@@ -447,7 +384,6 @@ type PartnerProfile struct {
 	HeightCM      int            `json:"height_cm"`
 	BodyType      string         `json:"body_type"`
 	BirthYear     int            `json:"birth_year"`
-	RegionName    string         `json:"region_name"`
 	Headline      *string        `json:"headline"`
 	Intro         string         `json:"intro"`
 	Photos        []PhotoRef     `json:"photos"`
@@ -486,34 +422,6 @@ type FeedbackAnswer struct {
 // FeedbackInput 은 PUT /matches/{id}/feedback 의 본문이다.
 type FeedbackInput struct {
 	Answers []FeedbackAnswer `json:"answers"`
-}
-
-// ─── 초대 ─────────────────────────────────────────────────────────────────
-
-type Invite struct {
-	Code      string    `json:"code"`
-	URL       string    `json:"url"`
-	Gender    string    `json:"gender"`
-	Status    string    `json:"status"` // open, claimed, redeemed, revoked
-	CreatedAt time.Time `json:"created_at"`
-}
-
-type InviteOverview struct {
-	ShortageGender *string       `json:"shortage_gender"`
-	Quotas         []InviteQuota `json:"quotas"`
-	Invites        []Invite      `json:"invites"`
-	InvitedCount   int           `json:"invited_count"`
-}
-
-type InviteQuota struct {
-	Gender    string `json:"gender"`
-	Limit     int    `json:"limit"`
-	Remaining int    `json:"remaining"`
-}
-
-// InviteCreateInput 은 POST /seasons/{id}/invites 의 본문이다.
-type InviteCreateInput struct {
-	Gender string `json:"gender"`
 }
 
 // ─── 신고 ─────────────────────────────────────────────────────────────────

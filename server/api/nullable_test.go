@@ -9,12 +9,12 @@ import (
 
 func TestEntryPatchDistinguishesNullFromMissing(t *testing.T) {
 	cases := []struct {
-		body       string
-		set, null  bool
-		value      int
-		regionSent bool
+		body      string
+		set, null bool
+		value     int
+		orgSent   bool
 	}{
-		{`{"region_code":"41135"}`, false, false, 0, true},
+		{`{"exclude_same_org":false}`, false, false, 0, true},
 		{`{"birth_year_min":null}`, true, true, 0, false},
 		{`{"birth_year_min":1995}`, true, false, 1995, false},
 	}
@@ -27,8 +27,8 @@ func TestEntryPatchDistinguishesNullFromMissing(t *testing.T) {
 		if got.Set != c.set || got.Null != c.null || got.Value != c.value {
 			t.Errorf("%s: got %+v", c.body, got)
 		}
-		if (p.RegionCode != nil) != c.regionSent {
-			t.Errorf("%s: region_code %v", c.body, p.RegionCode)
+		if (p.ExcludeSameOrg != nil) != c.orgSent {
+			t.Errorf("%s: exclude_same_org %v", c.body, p.ExcludeSameOrg)
 		}
 	}
 }

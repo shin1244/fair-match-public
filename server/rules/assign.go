@@ -9,17 +9,12 @@ import (
 	"hash/fnv"
 	"math/rand/v2"
 	"slices"
-	"strconv"
 
 	"github.com/shin1244/fair-match-public/matchcore"
 )
 
-// 매칭 코어 Conditions 에서 나이와 지역이 쓰는 키. 설문 문항 키로는 쓸 수 없다
-// (survey_questions CHECK 와 같음).
-const (
-	KeyBirthYear matchcore.QuestionID = "birth_year"
-	KeyRegion    matchcore.QuestionID = "region"
-)
+// KeyBirthYear 는 매칭 코어 Conditions 에서 나이가 쓰는 키다. 설문 문항 키로는 쓸 수 없다.
+const KeyBirthYear matchcore.QuestionID = "birth_year"
 
 // 나이대의 한쪽이 비었을 때 쓰는 끝값.
 const (
@@ -27,7 +22,7 @@ const (
 	BirthYearCeil  = 2100
 )
 
-// ConditionAnswer 는 조건 문항 답 하나다(survey_answers 중 question_kind = 'condition').
+// ConditionAnswer 는 조건 문항 답 하나다(entries.survey 중 조건 문항).
 type ConditionAnswer struct {
 	Key    string
 	Value  int
@@ -35,26 +30,22 @@ type ConditionAnswer struct {
 }
 
 // Entrant 는 모집 마감 때 참가 확정(ready)된 한 사람의 매칭 입력이다.
-// 서비스가 DB 에서 모아 채운다. 전화번호·CI 는 HMAC 값 그대로 비교한다.
+// 서비스가 DB 에서 모아 채운다. 전화번호는 HMAC 값 그대로 비교한다.
 type Entrant struct {
 	UserID    string
 	Gender    Gender
 	BirthYear int
-	OrgID     int64 // 소속(회사·학교). 0 이면 없음(초대 경로)
 	PhoneHMAC []byte
-	CIHMAC    []byte
-	InvitedBy string // 이 사람을 초대한 사람의 user id. 없으면 ""
+	// CompanyDomain 은 알림 메일의 회사 도메인이다(CompanyDomain 함수). 없거나 누구나 쓰는 도메인이면 "".
+	CompanyDomain string
 
 	AgeMin, AgeMax *int // 원하는 상대 출생 연도(양 끝 포함). nil 은 그쪽 제한 없음
-	RegionCode     string
-	DistanceLevel  int      // 1~5
-	Reach          []string // DistanceLevel 이 1~4 일 때 region_reach(RegionCode, DistanceLevel) 의 dest. 5 면 쓰지 않음
 	ExcludeSameOrg bool
 
 	Conditions     []ConditionAnswer
 	ExcludedPhones [][]byte // exclusions.phone_hmac
 	CrushPhones    [][]byte // crushes.phone_hmac, position 순
-	BlockedCIs     [][]byte // 내가 차단한 사람(blocks.blocked_ci_hmac)
+	BlockedPhones  [][]byte // 내가 차단한 사람(blocks.blocked_phone_hmac)
 }
 
 // BuildParticipants 는 Entrant 들을 매칭 코어 입력으로 바꾼다. 결과는 입력과 같은 순서다.
@@ -62,27 +53,21 @@ type Entrant struct {
 //   - ID = UserID, Gender: male → matchcore.Male, female → matchcore.Female
 //   - Conditions["birth_year"] = {Value: BirthYear, Accept: 나이대}. AgeMin, AgeMax 가 모두 nil 이면
 //     Accept 는 비우고, 하나라도 있으면 [{AgeMin 또는 1900, AgeMax 또는 2100}] 하나.
-//   - Conditions["region"] = {Value: RegionCode 를 정수로, Accept: 거리}. DistanceLevel 이 5 면
-//     Accept 를 비우고, 1~4 면 Reach 의 시군구마다 {code, code} 를 코드 오름차순, 중복 없이.
 //   - Conditions[문항 key] = {Value, Accept 의 값마다 {v, v}} (조건 문항 답마다)
 //   - Excluded(오름차순, 중복 없이, 자기 자신 빼고) =
 //     ① ExcludedPhones 와 같은 PhoneHMAC 을 가진 참가자
-//     ② ExcludeSameOrg 이고 OrgID 가 0 이 아니면 같은 OrgID 인 참가자
-//     ③ InvitedBy 가 참가자면 그 사람
-//     ④ BlockedCIs 와 같은 CIHMAC 을 가진 참가자
+//     ② ExcludeSameOrg 이고 CompanyDomain 이 "" 가 아니면 같은 CompanyDomain 인 참가자
+//     ③ BlockedPhones 와 같은 PhoneHMAC 을 가진 참가자
 //     한쪽에만 넣어도 매칭 코어가 양쪽에 적용하므로 반대쪽에 따로 넣지 않는다.
 //   - Crushes = CrushPhones 순서대로 같은 PhoneHMAC 을 가진 참가자. 참가하지 않은 번호,
 //     자기 자신, 이미 넣은 사람은 건너뛴다.
 //
 // 오류(배치를 멈춰야 하는 데이터 문제):
-// 비어 있거나 중복된 UserID, 중복 전화번호 또는 CI, 잘못된 성별, RegionCode 가 5자리 숫자가 아님,
-// DistanceLevel 이 1~5 가 아님, DistanceLevel 1~4 인데 Reach 가 비었거나 5자리 숫자가 아닌 코드가 있음,
-// 조건 문항 key 가 중복되거나 birth_year 나 region 임.
+// 비어 있거나 중복된 UserID, 중복 전화번호, 잘못된 성별, 조건 문항 key 가 중복되거나 birth_year 임.
 func BuildParticipants(es []Entrant) ([]matchcore.Participant, error) {
 	ids := make(map[matchcore.ID]bool, len(es))
 	phones := map[string]matchcore.ID{}
-	cis := map[string]matchcore.ID{}
-	orgs := map[int64][]matchcore.ID{}
+	companies := map[string][]matchcore.ID{}
 	for _, e := range es {
 		id := matchcore.ID(e.UserID)
 		if id == "" {
@@ -100,15 +85,8 @@ func BuildParticipants(es []Entrant) ([]matchcore.Participant, error) {
 			}
 			phones[key] = id
 		}
-		if len(e.CIHMAC) > 0 {
-			key := string(e.CIHMAC)
-			if cis[key] != "" {
-				return nil, fmt.Errorf("중복 본인 인증 정보")
-			}
-			cis[key] = id
-		}
-		if e.OrgID != 0 {
-			orgs[e.OrgID] = append(orgs[e.OrgID], id)
+		if e.CompanyDomain != "" {
+			companies[e.CompanyDomain] = append(companies[e.CompanyDomain], id)
 		}
 	}
 	ps := make([]matchcore.Participant, len(es))
@@ -129,18 +107,10 @@ func BuildParticipants(es []Entrant) ([]matchcore.Participant, error) {
 		}
 		p.Conditions = conditions
 		if e.ExcludeSameOrg {
-			p.Excluded = append(p.Excluded, orgs[e.OrgID]...)
+			p.Excluded = append(p.Excluded, companies[e.CompanyDomain]...)
 		}
-		if inviter := matchcore.ID(e.InvitedBy); ids[inviter] {
-			p.Excluded = append(p.Excluded, inviter)
-		}
-		for _, key := range e.ExcludedPhones {
+		for _, key := range slices.Concat(e.ExcludedPhones, e.BlockedPhones) {
 			if id := phones[string(key)]; id != "" {
-				p.Excluded = append(p.Excluded, id)
-			}
-		}
-		for _, key := range e.BlockedCIs {
-			if id := cis[string(key)]; id != "" {
 				p.Excluded = append(p.Excluded, id)
 			}
 		}
@@ -157,14 +127,6 @@ func BuildParticipants(es []Entrant) ([]matchcore.Participant, error) {
 	return ps, nil
 }
 
-func regionNumber(code string) (int, error) {
-	n, err := strconv.ParseUint(code, 10, 32)
-	if len(code) != 5 || err != nil {
-		return 0, fmt.Errorf("잘못된 시군구 코드")
-	}
-	return int(n), nil
-}
-
 func conditionsFor(e Entrant) (map[matchcore.QuestionID]matchcore.Condition, error) {
 	birth := matchcore.Condition{Value: e.BirthYear}
 	if e.AgeMin != nil || e.AgeMax != nil {
@@ -177,29 +139,7 @@ func conditionsFor(e Entrant) (map[matchcore.QuestionID]matchcore.Condition, err
 		}
 		birth.Accept = []matchcore.Range{years}
 	}
-	code, err := regionNumber(e.RegionCode)
-	if err != nil {
-		return nil, err
-	}
-	region := matchcore.Condition{Value: code}
-	if e.DistanceLevel < 1 || e.DistanceLevel > 5 {
-		return nil, fmt.Errorf("잘못된 거리 단계")
-	}
-	if e.DistanceLevel != 5 {
-		if len(e.Reach) == 0 {
-			return nil, fmt.Errorf("허용 지역 누락")
-		}
-		reach := slices.Clone(e.Reach)
-		slices.Sort(reach)
-		for _, dest := range slices.Compact(reach) {
-			v, err := regionNumber(dest)
-			if err != nil {
-				return nil, err
-			}
-			region.Accept = append(region.Accept, matchcore.Range{Min: v, Max: v})
-		}
-	}
-	out := map[matchcore.QuestionID]matchcore.Condition{KeyBirthYear: birth, KeyRegion: region}
+	out := map[matchcore.QuestionID]matchcore.Condition{KeyBirthYear: birth}
 	for _, a := range e.Conditions {
 		key := matchcore.QuestionID(a.Key)
 		if _, exists := out[key]; exists {
