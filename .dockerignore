@@ -1,0 +1,6 @@
+# Only send Go files used by the API build to Docker.
+**
+!go.mod
+!go.sum
+!cmd/api/*.go
+!server/apierr/*.go
