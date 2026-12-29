@@ -52,6 +52,8 @@ npm run build
 
 휴대폰 인증은 그 번호를 가진 사람인지만 확인합니다. 생년월일과 성별은 본인이 적은 값이고, 확인된 값이 아닙니다.
 
+Firebase는 [통신사를 옮긴 번호로는 문자가 가지 않는다](https://firebase.google.com/docs/auth/faq-and-troubleshooting)고 안내합니다. 한국 번호에서도 그런지는 확인하지 못했습니다. 모집 전에 번호이동한 휴대폰과 알뜰폰으로 실제 문자를 받아 보세요.
+
 ## 소스 코드 제공
 
 시작 화면과 내 정보의 **소스 코드** 링크는 [공개 저장소](https://github.com/shin1244/fair-match-public)를 엽니다. 내 정보에서는 [라이선스](../LICENSE)와 [저작권 고지](../NOTICE)도 내려받을 수 있습니다.
