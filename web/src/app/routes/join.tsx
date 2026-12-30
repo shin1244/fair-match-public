@@ -40,6 +40,8 @@ export function StartRoute() {
         seasonName={season.name}
         recruitArea={season.recruit_area.name}
         recruitNote={note}
+        women={season.stats.women}
+        men={season.stats.men}
         onJoin={join}
         onLogin={() => navigate(paths.login)}
         onRules={() => open('rules')}

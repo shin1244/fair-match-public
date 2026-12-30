@@ -27,6 +27,7 @@ import {
   TopBar,
   UnderlineInput,
 } from '../ui'
+import { CloudCounts } from '../ui/CloudCounts'
 import { CheckIcon, CloseIcon, PlusIcon } from '../ui/icons'
 import { DEMO, DEMO_CODE } from '../app/demo'
 import { SourceLink } from './SourceLink'
@@ -66,6 +67,9 @@ export function StartScreen(p: {
   recruitArea: string
   /** 예: '구디·가디 · 12월 27일 (일)까지 모집해요' */
   recruitNote: string
+  /** 참가를 마친 사람 수. 아무도 없으면 숫자 대신 사진 장식을 보여 줍니다 */
+  women: number
+  men: number
   onJoin: () => void
   onLogin: () => void
   onRules: () => void
@@ -96,14 +100,18 @@ export function StartScreen(p: {
             </div>
           }
         />
-        <PolaroidStack
-          height={300}
-          cards={[
-            { left: 18, top: 54, width: 128, photoHeight: 153, rotate: -8, tone: 1 },
-            { left: 196, top: 62, width: 128, photoHeight: 153, rotate: 9, tone: 2 },
-            { left: 93, top: 34, width: 156, photoHeight: 191, rotate: 2, tone: 0 },
-          ]}
-        />
+        {p.women + p.men > 0 ? (
+          <CloudCounts women={p.women} men={p.men} />
+        ) : (
+          <PolaroidStack
+            height={300}
+            cards={[
+              { left: 18, top: 54, width: 128, photoHeight: 153, rotate: -8, tone: 1 },
+              { left: 196, top: 62, width: 128, photoHeight: 153, rotate: 9, tone: 2 },
+              { left: 93, top: 34, width: 156, photoHeight: 191, rotate: 2, tone: 0 },
+            ]}
+          />
+        )}
         <Stack gap={12} style={{ paddingTop: 24 }}>
           <Title size={44}>{'한 시즌,\n한 사람.'}</Title>
           <Lead>{`${p.recruitArea}에서 일하거나 사는\n20·30대의 비영리 소개팅`}</Lead>

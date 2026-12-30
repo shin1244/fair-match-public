@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CrushScreen } from './onboarding'
+import { CrushScreen, StartScreen } from './onboarding'
 
 // jsdom은 dialog의 열기·닫기 메서드를 제공하지 않는다.
 HTMLDialogElement.prototype.showModal ??= function () {
@@ -73,4 +73,14 @@ it('저장한 번호가 남아 있으면 건너뛰기로 오해할 수 있는 �
   )
   expect(screen.queryByText(/건너뛸게요/)).toBeNull()
   expect(screen.getByRole('button', { name: /1순위.*지우기/ })).toBeTruthy()
+})
+
+it('시작 화면은 참가자가 있을 때만 남녀 수를 보여 준다', () => {
+  const start = (women: number, men: number) => (
+    <StartScreen seasonName="SEASON 01" recruitArea="구디·가디" recruitNote="" women={women} men={men} onJoin={vi.fn()} onLogin={vi.fn()} onRules={vi.fn()} />
+  )
+  const { rerender } = render(start(0, 0))
+  expect(screen.queryByText(/지금 참가자는/)).toBeNull()
+  rerender(start(0, 3))
+  expect(screen.getByText('지금 참가자는 여자 0명, 남자 3명이에요.')).toBeTruthy()
 })
