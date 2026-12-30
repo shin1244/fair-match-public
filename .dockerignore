@@ -1,7 +1,9 @@
 # Only send Go files used by the API build to Docker.
+# Cloud Build uses the legacy builder, which skips a directory unless a pattern
+# names it, so "!server/**/*.go" would leave server/ out.
 **
 !go.mod
 !go.sum
 !cmd/api/*.go
 !matchcore/*.go
-!server/**/*.go
+!server
