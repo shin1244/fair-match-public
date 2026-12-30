@@ -13,11 +13,11 @@
   <a href="LICENSE">GNU AGPLv3</a>
 </p>
 
-한 시즌에 최대 **8명**의 프로필을 봅니다. 내가 본 후보도 내 프로필을 봅니다.
+한 시즌에 최대 **7명**의 프로필을 봅니다. 내가 본 후보도 내 프로필을 봅니다.
 만나고 싶은 사람만 골라 순위를 매기면, 서로를 선택한 사람들 사이에서 한 사람과 연결될 수 있습니다.
 
 <p align="center">
-  <img src="docs/images/candidates.png" width="31%" alt="예시 후보 8명의 프로필 카드">
+  <img src="docs/images/candidates.png" width="31%" alt="예시 후보 7명의 프로필 카드">
   <img src="docs/images/ranking.png" width="31%" alt="만나고 싶은 후보 세 명에게 순위를 매긴 화면">
   <img src="docs/images/match.png" width="31%" alt="매칭 결과와 수락 여부를 선택하는 화면">
 </p>
@@ -78,7 +78,7 @@ go test ./...
 go run ./cmd/simulate -seed 2026 -runs 1
 ```
 
-마지막 명령은 동일한 가상 참가자에게 후보 상한을 6명, 8명, 10명으로 바꿔 적용합니다. 예를 들어 참가자 500명과 시드 2026에서는 각각 219쌍, 226쌍, 232쌍이 나옵니다. [실험 조건과 한계](matchcore/README.md#후보-수-실험)도 함께 확인하세요.
+마지막 명령은 동일한 가상 참가자에게 후보 상한을 6명, 7명, 8명, 10명으로 바꿔 적용합니다. 예를 들어 참가자 500명과 시드 2026에서는 각각 219쌍, 226쌍, 226쌍, 232쌍이 나옵니다. [실험 조건과 한계](matchcore/README.md#후보-수-실험)도 함께 확인하세요.
 
 ### API 서버 · Docker
 

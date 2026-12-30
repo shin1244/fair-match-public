@@ -52,7 +52,7 @@ type Participant struct {
 
 const (
 	// DefaultCandidates 는 한 사람에게 배정하는 후보 수다.
-	DefaultCandidates = 8
+	DefaultCandidates = 7
 	// MaxCrushes 는 상호 호감 후보로 적을 수 있는 최대 인원이다.
 	MaxCrushes = 3
 )

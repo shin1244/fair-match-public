@@ -52,7 +52,7 @@ func TestStableMatch_안정매칭이매우많아도풀린다(t *testing.T) {
 }
 
 func TestAssignCandidates_시즌규모(t *testing.T) {
-	// 한쪽 150명이 모두 서로 가능한 경우. 쌍 22,500개에서 1,200개를 고른다.
+	// 한쪽 150명이 모두 서로 가능한 경우. 쌍 22,500개에서 1,050개를 고른다.
 	eligible := completePairs(150, 150)
 	got, err := AssignCandidates(eligible, DefaultCandidates, 2026)
 	if err != nil {

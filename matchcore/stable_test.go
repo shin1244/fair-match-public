@@ -292,7 +292,7 @@ func TestTheory_짝이없는사람은모든안정매칭에서같다(t *testing.T
 }
 
 func TestStableMatch_시즌규모(t *testing.T) {
-	// 한쪽 150명, 후보 8명, 모두가 후보 전원을 순위에 넣은 경우.
+	// 한쪽 150명, 후보 7명, 모두가 후보 전원을 순위에 넣은 경우.
 	rng := newRNG(5)
 	mk := randomMarket(rng, 150, 150, DefaultCandidates, 1.0)
 

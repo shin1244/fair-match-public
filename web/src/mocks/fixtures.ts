@@ -67,7 +67,7 @@ export function makeSeason(phase: Phase, over: Partial<Season> = {}): Season {
     id: 1,
     name: 'SEASON 01',
     phase,
-    candidates_k: 8,
+    candidates_k: 7,
     recruit_area: RECRUIT_AREA,
     schedule: SCHEDULE,
     stats: { participants: 0, women: 0, men: 0, expected_match_pct: null },
@@ -77,7 +77,7 @@ export function makeSeason(phase: Phase, over: Partial<Season> = {}): Season {
 
 export function makeProgress(over: Partial<EntryProgress> = {}): EntryProgress {
   return {
-    candidates: 8,
+    candidates: 7,
     viewed: 0,
     interest_sent: false,
     ranking_submitted: false,
@@ -138,7 +138,6 @@ const WOMEN = [
   ['유진', 1996, '데이터 분석가', 172, 'muscular'],
   ['수아', 1998, null, 159, 'average'],
   ['다은', 1998, null, 163, 'athletic'],
-  ['채원', 1995, '개발자', 166, 'slim'],
 ] as const
 
 export const userId = (i: number) => `00000000-0000-4000-8000-${String(100 + i).padStart(12, '0')}`

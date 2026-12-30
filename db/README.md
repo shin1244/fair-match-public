@@ -20,7 +20,7 @@ createdb fm_test
 DATABASE_URL=postgres:///fm_test db/test/run.sh
 ```
 
-2026-12-29 PostgreSQL 16.16에서 모두 통과했습니다.
+2026-12-30 PostgreSQL 16.16에서 모두 통과했습니다.
 
 ## 개인정보를 다루는 방식
 
