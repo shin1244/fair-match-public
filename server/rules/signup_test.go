@@ -52,23 +52,3 @@ func TestCanRecruit(t *testing.T) {
 		}
 	}
 }
-
-func TestCompanyDomain(t *testing.T) {
-	cases := map[string]string{
-		"doyun@example.co.kr":     "example.co.kr",
-		" Doyun@Example.CO.KR ":   "example.co.kr",
-		"doyun@dev.example.co.kr": "dev.example.co.kr", // 하위 도메인은 다른 도메인으로 본다
-		"doyun@gmail.com":         "",
-		"doyun@NAVER.com":         "",
-		"":                        "",
-		"doyun":                   "",
-		"@example.co.kr":          "",
-		"doyun@localhost":         "",
-		"a@b@example.co.kr":       "",
-	}
-	for in, want := range cases {
-		if got := rules.CompanyDomain(in); got != want {
-			t.Errorf("CompanyDomain(%q) = %q, 기대 %q", in, got, want)
-		}
-	}
-}

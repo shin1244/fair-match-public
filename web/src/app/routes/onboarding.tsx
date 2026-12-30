@@ -381,7 +381,7 @@ export function ContactRoute() {
         nav.next()
       },
       (e) => {
-        // 임시 메일처럼 서버만 아는 이유로 거절하면 메일 칸 아래에 보여 줍니다.
+        // 개인 메일이나 임시 메일처럼 서버만 아는 이유로 거절하면 메일 칸 아래에 보여 줍니다.
         if (!e.fields.some((f) => f.field === 'email')) return false
         setEmailError(e.message)
         return true
@@ -471,7 +471,7 @@ export function ExcludeRoute() {
         error={fieldError}
         excluded={items.map((x) => ({ id: x.id, masked: maskPhone(x.phone_hint) }))}
         onExcludeSameOrg={changeSameOrg}
-        onChangeEmail={() => nav.next(paths.contact)}
+        onAddEmail={() => nav.next(paths.contact)}
         onPhone={(v) => {
           setPhone(v)
           setFieldError(null)

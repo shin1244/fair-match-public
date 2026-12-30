@@ -249,7 +249,7 @@ function S05() {
         phone={phone}
         excluded={list}
         onExcludeSameOrg={setSame}
-        onChangeEmail={() => go('contact')}
+        onAddEmail={() => go('contact')}
         onPhone={setPhone}
         onAdd={() => {
           const n = attempt(() => normalizePhone(phone), null)

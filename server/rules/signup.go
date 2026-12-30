@@ -1,12 +1,9 @@
 package rules
 
 // ─── 0. 가입 ───────────────────────────────────────────────────────────
-// 쓰는 곳: POST /auth/signup(나이), GET /me 와 모집 마감(회사 도메인).
+// 쓰는 곳: POST /auth/signup(나이). 회사 메일은 mail.go 에 있다.
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 // 시즌 1 에 가입할 수 있는 만 나이(양 끝 포함). 20대와 30대만 모집한다.
 // 다음 시즌에 범위를 바꾸더라도 RecruitAgeMin 은 19 보다 낮추지 않는다(만 19세 이상만 참가).
@@ -44,29 +41,6 @@ func AgeOn(birth, now time.Time) int {
 func CanRecruit(birth, now time.Time) bool {
 	age := AgeOn(birth, now)
 	return RecruitAgeMin <= age && age <= RecruitAgeMax
-}
-
-// 누구나 만들 수 있는 메일의 도메인. 이 도메인이 같다고 같은 회사로 보지 않는다.
-// 빠진 도메인이 있으면 서로 모르는 사람이 후보에서 빠질 수 있으므로, 보이는 대로 더한다.
-var publicMailDomains = map[string]bool{
-	"gmail.com": true, "googlemail.com": true,
-	"naver.com": true, "hanmail.net": true, "daum.net": true, "kakao.com": true, "nate.com": true,
-	"outlook.com": true, "outlook.kr": true, "hotmail.com": true, "live.com": true, "msn.com": true,
-	"icloud.com": true, "me.com": true, "mac.com": true,
-	"yahoo.com": true, "yahoo.co.kr": true, "proton.me": true, "protonmail.com": true,
-}
-
-// CompanyDomain 은 '같은 회사 빼기'에 쓸 메일 도메인이다(소문자).
-// 누구나 쓰는 도메인이거나 메일 모양이 아니면 "" 를 돌려준다.
-//
-// 메일은 본인이 적은 값이고 확인하지 않는다. 같은 회사 사람을 덜 만나게 도울 뿐,
-// 그 회사 사람이라는 증거가 아니다.
-func CompanyDomain(email string) string {
-	local, domain, ok := strings.Cut(strings.ToLower(strings.TrimSpace(email)), "@")
-	if !ok || local == "" || !strings.Contains(domain, ".") || strings.Contains(domain, "@") || publicMailDomains[domain] {
-		return ""
-	}
-	return domain
 }
 
 // SensitiveQuestions 는 민감정보(종교)를 묻는 설문 문항의 키다. 답하려면 sensitive 동의가 있어야 하고,

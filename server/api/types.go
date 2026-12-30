@@ -124,7 +124,7 @@ type Me struct {
 	Route     string  `json:"route"`
 	Gender    string  `json:"gender"`
 	BirthYear int     `json:"birth_year"`
-	Email     *string `json:"email"` // 단계 알림을 받을 주소. 확인하지 않은 값이다
+	Email     *string `json:"email"` // 회사 메일이자 단계 알림을 받을 주소. 확인하지 않은 값이다
 	// CompanyDomain 은 '같은 회사 빼기'에 쓰는 도메인이다(rules.CompanyDomain). 확인한 소속이 아니다.
 	CompanyDomain *string     `json:"company_domain"`
 	Consents      []MeConsent `json:"consents"`

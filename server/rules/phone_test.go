@@ -2,7 +2,6 @@ package rules_test
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/shin1244/fair-match-public/server/apierr"
@@ -41,27 +40,5 @@ func TestPhoneHMAC(t *testing.T) {
 	}
 	if bytes.Equal(a, rules.PhoneHMAC(key, "01012345679")) || bytes.Equal(a, rules.PhoneHMAC([]byte("other"), "01012345678")) {
 		t.Fatal("번호나 키가 다르면 값이 달라야 합니다")
-	}
-}
-
-func TestNormalizeEmail(t *testing.T) {
-	for in, want := range map[string]string{
-		" Doyun@Example.CO.KR ":            "doyun@example.co.kr",
-		"a+b@x-y.com":                      "a+b@x-y.com",
-		"":                                 "",
-		"doyun":                            "",
-		"@example.com":                     "",
-		"doyun@":                           "",
-		"doyun@localhost":                  "",
-		"doyun@example..com":               "",
-		"do yun@example.com":               "",
-		"도윤@example.com":                   "",
-		"a@b@example.com":                  "",
-		strings.Repeat("a", 250) + "@b.co": "",
-	} {
-		got, err := rules.NormalizeEmail(in)
-		if got != want || (want == "") != (apierr.CodeOf(err) == apierr.InvalidRequest) {
-			t.Errorf("NormalizeEmail(%q) = %q, %v", in, got, err)
-		}
 	}
 }

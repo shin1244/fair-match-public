@@ -352,7 +352,7 @@ func TestUpdateMe(t *testing.T) {
 	if err != nil || me.NotifyEmail || *me.Email != "doyun@example.co.kr" {
 		t.Fatalf("%+v %v", me, err)
 	}
-	for _, bad := range []string{"doyun", "doyun@mailinator.com"} {
+	for _, bad := range []string{"doyun", "doyun@gmail.com", "doyun@mailinator.com"} {
 		_, err = e.svc.UpdateMe(e.ctx, c, api.MePatch{Email: &bad})
 		e.code(err, apierr.InvalidRequest)
 	}

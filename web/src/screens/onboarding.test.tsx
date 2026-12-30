@@ -87,7 +87,7 @@ it('시작 화면은 참가자가 있을 때만 남녀 수를 보여 준다', ()
 
 function renderExclude(companyDomain: string | null) {
   const answer = vi.fn()
-  const changeEmail = vi.fn()
+  const addEmail = vi.fn()
   render(
     <ExcludeScreen
       companyDomain={companyDomain}
@@ -95,7 +95,7 @@ function renderExclude(companyDomain: string | null) {
       phone=""
       excluded={[]}
       onExcludeSameOrg={answer}
-      onChangeEmail={changeEmail}
+      onAddEmail={addEmail}
       onPhone={vi.fn()}
       onAdd={vi.fn()}
       onRemove={vi.fn()}
@@ -104,7 +104,7 @@ function renderExclude(companyDomain: string | null) {
       onRules={vi.fn()}
     />,
   )
-  return { answer, changeEmail }
+  return { answer, addEmail }
 }
 
 it('회사 메일을 적은 사람에게 그 도메인을 보여 주며 같은 회사 사람을 뺄지 묻는다', () => {
@@ -115,9 +115,9 @@ it('회사 메일을 적은 사람에게 그 도메인을 보여 주며 같은 �
   expect(answer).toHaveBeenCalledWith(false)
 })
 
-it('개인 메일이면 묻지 않고 회사 메일로 바꾸는 길을 보여 준다', () => {
-  const { changeEmail } = renderExclude(null)
+it('회사 메일이 없으면 묻지 않고 메일을 적는 길을 보여 준다', () => {
+  const { addEmail } = renderExclude(null)
   expect(screen.queryByRole('button', { name: '빼 주세요' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '회사 메일로 바꾸기' }))
-  expect(changeEmail).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: '회사 메일 적기' }))
+  expect(addEmail).toHaveBeenCalledOnce()
 })

@@ -96,14 +96,19 @@ function myMatchFor(s: MockState): MyMatch {
   return s.match
 }
 
-/** 서버 rules.CompanyDomain 을 줄인 것. 누구나 쓰는 메일이면 null */
-function companyDomain(email: string): string | null {
-  const domain = email.split('@')[1]!.toLowerCase()
-  return ['gmail.com', 'naver.com', 'daum.net', 'kakao.com', 'icloud.com'].includes(domain) ? null : domain
-}
+const mailDomain = (email: string) => email.split('@')[1]!
 
-/** 서버 rules.IsDisposableDomain 을 줄인 것 */
-const isDisposable = (email: string) => ['mailinator.com', 'yopmail.com', 'ruu.kr'].includes(email.split('@')[1]!)
+/** 서버 rules.NormalizeEmail 의 개인 메일·임시 메일 목록을 줄인 것. 받지 않는 메일이면 이유 */
+function refusedMail(email: string): { code: string; message: string } | null {
+  const domain = mailDomain(email)
+  if (['gmail.com', 'naver.com', 'daum.net', 'hanmail.net', 'kakao.com', 'icloud.com'].includes(domain)) {
+    return { code: 'personal', message: '개인 메일은 쓸 수 없어요. 회사 메일을 적어 주세요.' }
+  }
+  if (['mailinator.com', 'yopmail.com', 'ruu.kr'].includes(domain)) {
+    return { code: 'disposable', message: '임시 메일은 쓸 수 없어요. 회사 메일을 적어 주세요.' }
+  }
+  return null
+}
 
 const phoneUnverified = () => fail(422, 'phone_unverified', '휴대폰 인증을 다시 해 주세요.')
 
@@ -210,11 +215,10 @@ export const handlers = [
       if (!b) return badRequest()
       if (b.email !== undefined) {
         const email = b.email.trim().toLowerCase()
-        if (!isEmail(email)) return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
-        if (isDisposable(email)) {
-          return fail(400, 'invalid_request', '임시 메일은 쓸 수 없어요. 회사 메일이나 평소에 쓰는 메일을 적어 주세요.', [{ field: 'email', code: 'disposable' }])
-        }
-        s.me = { ...s.me, email, company_domain: companyDomain(email) }
+        if (!isEmail(email)) return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'format' }])
+        const refused = refusedMail(email)
+        if (refused) return fail(400, 'invalid_request', refused.message, [{ field: 'email', code: refused.code }])
+        s.me = { ...s.me, email, company_domain: mailDomain(email) }
       }
       if (typeof b.notify_email === 'boolean') s.me.notify_email = b.notify_email
       return json(s.me)

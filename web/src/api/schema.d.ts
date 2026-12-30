@@ -204,10 +204,13 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * 알림 메일과 알림 설정 바꾸기 (연락처 단계, S15 알림)
-         * @description `email` 은 단계가 바뀔 때 알림을 받을 주소입니다. 확인 메일을 보내지 않으므로 본인 주소인지, 그 회사 사람인지는 알 수 없습니다.
-         *     메일 모양이 아니거나 임시 메일이면 `400 invalid_request` 이고, `fields` 의 `email` 코드가 각각 `format`, `disposable` 입니다.
-         *     gmail.com 같은 개인 메일은 받지만 `company_domain` 이 null 이라 '같은 회사 빼기'를 할 수 없습니다.
+         * 회사 메일과 알림 설정 바꾸기 (연락처 단계, S15 알림)
+         * @description `email` 은 회사 메일입니다. 같은 회사 사람을 빼는 데 쓰고, 단계가 바뀔 때 이 주소로 알립니다. 확인 메일을 보내지 않으므로 본인 주소인지, 그 회사 사람인지는 알 수 없습니다.
+         *     받지 않는 주소면 `400 invalid_request` 이고, `fields` 의 `email` 코드가 이유입니다.
+         *
+         *     - `format`: 메일 모양이 아님
+         *     - `personal`: gmail.com, naver.com 처럼 누구나 만들 수 있는 개인 메일
+         *     - `disposable`: 임시 메일(공개 목록에 있는 도메인)
          */
         patch: operations["updateMe"];
         trace?: never;
@@ -1057,11 +1060,11 @@ export interface components {
             birth_year: number;
             /**
              * Format: email
-             * @description 단계 알림을 받을 주소. 참가를 확정할 때는 있어야 합니다. 본인 주소인지 확인하지 않습니다.
+             * @description 회사 메일이자 단계 알림을 받을 주소. 참가를 확정할 때는 있어야 합니다. 본인 주소인지 확인하지 않습니다.
              */
             email: string | null;
             /**
-             * @description 알림 메일의 도메인. '같은 회사 빼기'에 씁니다. gmail.com 처럼 누구나 쓰는 도메인이거나 메일이 없으면 null 입니다.
+             * @description 회사 메일의 도메인. '같은 회사 빼기'에 씁니다. 메일이 없으면 null 입니다.
              *     확인한 소속이 아니므로 화면에서 회사 인증처럼 보이게 쓰지 않습니다.
              * @example example.co.kr
              */
@@ -1135,7 +1138,7 @@ export interface components {
         EntryStatus: "onboarding" | "ready" | "waitlisted" | "cancelled" | "removed";
         /**
          * @description 참가 확정에 필요한 단계. 제외 목록과 만나고 싶었던 사람은 선택이라 넣지 않습니다.
-         *     consents 는 약관이 바뀌어 다시 동의해야 할 때만 남습니다. email 은 알림을 받을 주소입니다.
+         *     consents 는 약관이 바뀌어 다시 동의해야 할 때만 남습니다. email 은 회사 메일입니다.
          * @enum {string}
          */
         OnboardingStep: "consents" | "age" | "survey" | "photos" | "profile" | "contact" | "email";
@@ -2251,7 +2254,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description 알림 메일의 회사 도메인(`Me.company_domain`)이 같은 사람 모두 제외. 바꾸기는 PATCH entry. */
+                        /** @description 회사 메일의 도메인(`Me.company_domain`)이 같은 사람 모두 제외. 바꾸기는 PATCH entry. */
                         exclude_same_org: boolean;
                         items: components["schemas"]["Exclusion"][];
                     };
