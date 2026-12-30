@@ -4,6 +4,7 @@ import { BODY_LABELS } from '../logic/appearance'
 import { dropIndex, moveItem } from '../logic/photos'
 import { genderLabel } from '../logic/format'
 import { RECRUIT_AGE_MAX, RECRUIT_AGE_MIN } from '../logic/signup'
+import type { Tip } from '../logic/tips'
 import type { ConsentKind, Contact, Gender, Photo as PhotoT, SurveyAnswerInput, SurveyQuestion } from './types'
 import {
   Body,
@@ -23,6 +24,7 @@ import {
   Sheet,
   Stack,
   TextArea,
+  TipSlot,
   Title,
   ToggleRow,
   TopBar,
@@ -149,6 +151,7 @@ export function AreaScreen(p: {
   onCheck: () => void
   /** 단추 아래의 글자 단추(데모에서 건너뛰기) */
   secondary?: { label: string; onClick: () => void }
+  tip?: Tip | null
   onBack: () => void
 }) {
   const copy = areaCopy(p.state, p.area)
@@ -177,6 +180,7 @@ export function AreaScreen(p: {
             <Lead>{copy.lead}</Lead>
           </Stack>
         </div>
+        {first && <TipSlot tip={p.tip} />}
       </Body>
     </Screen>
   )
@@ -286,6 +290,7 @@ export function PhoneScreen(p: {
   onVerify: () => void
   /** 가입하지 않은 번호로 로그인했을 때만: 가입하러 가기 */
   onJoin?: () => void
+  tip?: Tip | null
   onBack: () => void
 }) {
   const login = p.mode === 'login'
@@ -356,6 +361,7 @@ export function PhoneScreen(p: {
                 : `${p.phone} 번호로 보냈어요. 받은 뒤 바로 넣어 주세요.`}
           </Fine>
         </Stack>
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )
@@ -370,6 +376,7 @@ export function ConsentScreen(p: {
   consents: ConsentRow[]
   busy?: boolean
   error?: string | null
+  tip?: Tip | null
   onToggle: (kind: ConsentKind) => void
   onView: (kind: ConsentKind) => void
   onNext: () => void
@@ -393,6 +400,7 @@ export function ConsentScreen(p: {
           <Lead>{p.consents.length > 0 ? '동의서가 바뀌었어요. 읽고 다시 동의해 주세요.' : '나이대부터 차례로 확인해요. 지난번에 쓴 것이 남아 있으면 그대로 보여 드려요.'}</Lead>
         </Stack>
         {p.consents.length > 0 && <ConsentList rows={p.consents} onToggle={p.onToggle} onView={p.onView} />}
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )
@@ -407,6 +415,7 @@ export function AgeScreen(p: {
   oldest: number
   /** 예: '1993년생부터 1999년생까지' (출생 연도 범위를 글로) */
   birthYearsLabel: string
+  tip?: Tip | null
   onChange: (youngest: number, oldest: number) => void
   onNext: () => void
   onBack: () => void
@@ -459,6 +468,7 @@ export function AgeScreen(p: {
           </div>
         </Stack>
         <Fine>서로의 나이대에 들어가야 후보가 돼요.</Fine>
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )
@@ -576,6 +586,7 @@ export function PhotosScreen(p: {
   canRemove: boolean
   /** 아래 단추 글. 온보딩은 '다음', 내 정보에서 고칠 때는 '저장' */
   nextLabel?: string
+  tip?: Tip | null
   onAdd: (file: File) => void
   onReorder: (photoIds: string[]) => void
   onRemove: (photoId: string) => void
@@ -660,6 +671,7 @@ export function PhotosScreen(p: {
           ))}
         </div>
         {p.error && <Fine>{p.error}</Fine>}
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )

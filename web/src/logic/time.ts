@@ -60,6 +60,6 @@ const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000
 const WEEKDAYS = '일월화수목금토'
 
 /** 1970-01-01(한국 날짜)부터 센 한국 달력 날짜 번호 */
-function seoulDayNumber(epochMs: number): number {
+export function seoulDayNumber(epochMs: number): number {
   return Math.floor((epochMs + SEOUL_OFFSET_MS) / DAY_MS)
 }

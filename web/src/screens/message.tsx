@@ -1,5 +1,6 @@
 // 안내 화면(시안 없음): 오류, 없는 주소, 쓸 수 없는 가입 링크, 피드백을 마친 뒤처럼 글과 단추만 있는 화면.
-import { Body, Button, Eyebrow, Lead, Screen, Stack, Title, TopBar } from '../ui'
+import type { Tip } from '../logic/tips'
+import { Body, Button, Eyebrow, Lead, Screen, Stack, TipSlot, Title, TopBar } from '../ui'
 
 export interface MessageAction {
   label: string
@@ -12,6 +13,7 @@ export function MessageScreen(p: {
   lead?: string
   primary?: MessageAction
   secondary?: MessageAction
+  tip?: Tip | null
   onBack?: () => void
 }) {
   return (
@@ -36,6 +38,7 @@ export function MessageScreen(p: {
           <Title>{p.title}</Title>
           {p.lead && <Lead>{p.lead}</Lead>}
         </Stack>
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )

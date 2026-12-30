@@ -6,6 +6,7 @@ import { appearanceLabel } from '../../logic/appearance'
 import { contactText } from '../../logic/format'
 import { resultScreen } from '../../logic/home'
 import { formatSeoul } from '../../logic/time'
+import { tipFor } from '../../logic/tips'
 import { CandidateScreen } from '../../screens/candidates'
 import { ContactRevealScreen, FeedbackScreen, PhotoResultScreen, RematchScreen, ResultScreen } from '../../screens/match'
 import { MessageScreen } from '../../screens/message'
@@ -199,6 +200,7 @@ export function FeedbackRoute() {
         eyebrow="THANK YOU"
         title={'들려줘서\n고마워요'}
         lead="답은 상대에게 보이지 않아요. 다음 시즌을 고치는 데만 써요."
+        tip={tipFor('after', new Date())}
         primary={{ label: '홈으로', onClick: () => navigate(paths.home) }}
       />
     )
@@ -260,6 +262,7 @@ export function PhotoResultRoute() {
     <PhotoResultScreen
       photos={photos}
       until={formatSeoul(season.schedule.purge_at, 'date')}
+      tip={tipFor('after', new Date())}
       onHome={() => navigate(paths.home)}
       onBack={() => back(paths.home)}
     />

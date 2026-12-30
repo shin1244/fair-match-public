@@ -10,6 +10,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import type { PhotoRef } from '../api/types'
+import type { Tip } from '../logic/tips'
 import {
   BackIcon,
   CheckIcon,
@@ -712,6 +713,33 @@ export function ConfirmSheet({
         </Stack>
       </Stack>
     </Sheet>
+  )
+}
+
+// ─── 연구 TIP ───────────────────────────────────────────
+
+/** 연구 한 가지와 출처. 더 보거나 넘기는 단추는 두지 않습니다(체류 시간을 늘리지 않는다는 원칙). */
+export function TipBox({ tip, className }: { tip: Tip; className?: string }) {
+  return (
+    <aside className={cx(s.tip, className)} aria-label="연구 TIP">
+      <div className={s.tipHead}>
+        <Eyebrow>TIP</Eyebrow>
+        <a className={s.tipSource} href={tip.source.url} target="_blank" rel="noreferrer">
+          {tip.source.label}
+        </a>
+      </div>
+      <p className={s.tipText}>{tip.text}</p>
+    </aside>
+  )
+}
+
+/** Body 의 마지막에 놓습니다. 본문 아래에 빈 자리가 충분히 남을 때만 보이고, 모자라면 자리를 차지하지 않습니다. */
+export function TipSlot({ tip }: { tip?: Tip | null }) {
+  if (!tip) return null
+  return (
+    <div className={s.tipSlot}>
+      <TipBox tip={tip} />
+    </div>
   )
 }
 

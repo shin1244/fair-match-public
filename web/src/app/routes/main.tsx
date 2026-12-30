@@ -6,6 +6,7 @@ import { homeDates, scheduleItems, statsNote } from '../../logic/format'
 import { homeState, nextOnboardingStep } from '../../logic/home'
 import { firstUnanswered } from '../../logic/survey'
 import { formatSeoul } from '../../logic/time'
+import { homeTipPlace, tipFor } from '../../logic/tips'
 import { HomeScreen, ListSheet, MeScreen, ScheduleSheet, type MeItem } from '../../screens/home'
 import { ConfirmSheet, Toast } from '../../ui'
 import { api, requireSeason, sid, unwrap } from '../api'
@@ -47,6 +48,7 @@ export function HomeRoute() {
   const now = new Date()
   const state = homeState(season, entry, now)
   const action = homeActionPath(state, surveyNumber)
+  const tipPlace = homeTipPlace(state)
   const opened = (at: string | null) => at !== null && now.getTime() >= Date.parse(at)
   return (
     <>
@@ -60,6 +62,7 @@ export function HomeRoute() {
         onSchedule={() => open('schedule')}
         onPhotoResult={opened(photoResultAt) ? () => navigate(paths.photoResult) : undefined}
         onFeedback={opened(feedbackAt) ? () => navigate(paths.feedback) : undefined}
+        tip={tipPlace && tipFor(tipPlace, now)}
         onTab={tabs}
       />
       <ScheduleSheet open={sheet === 'schedule'} title={`${season.name} 일정`} items={scheduleItems(season, now)} statsNote={statsNote(season)} onClose={close} />

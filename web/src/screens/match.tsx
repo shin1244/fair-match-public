@@ -1,5 +1,6 @@
 // 발표 뒤 화면(S11, S12, S12b, S13, S14, S16, S17). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
 import type { PhotoRef, ReportReason } from '../api/types'
+import type { Tip } from '../logic/tips'
 import {
   Body,
   Button,
@@ -21,6 +22,7 @@ import {
   Stack,
   TextAction,
   TextArea,
+  TipSlot,
   Title,
   ToggleRow,
   TopBar,
@@ -327,6 +329,7 @@ export function PhotoResultScreen(p: {
   photos: PhotoRef[]
   /** 예: '2월 3일 (수)' */
   until: string
+  tip?: Tip | null
   onHome: () => void
   onBack: () => void
 }) {
@@ -354,6 +357,7 @@ export function PhotoResultScreen(p: {
           </div>
         )}
         {n > 0 && <Fine align="center">{`누가, 몇 명이 골랐는지는 알려 드리지 않아요. ${p.until} 전까지 볼 수 있어요.`}</Fine>}
+        <TipSlot tip={p.tip} />
       </Body>
     </Screen>
   )

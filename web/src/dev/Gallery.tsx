@@ -8,6 +8,7 @@ import { paths } from '../app/paths'
 import { appearanceLabel } from '../logic/appearance'
 import type { HomeState } from '../logic/home'
 import { initBoard, pickPhoto, place, poolOf, unplace, type RankBoard } from '../logic/ranking'
+import { homeTipPlace, TIPS, tipFor, type TipPlace } from '../logic/tips'
 import { AGE_MAX, AGE_MIN, agesToBirthYears, maskPhone, normalizePhone } from '../logic/validate'
 import {
   makeCandidateDetail,
@@ -33,7 +34,7 @@ import {
   StartScreen,
   SurveyScreen,
 } from '../screens/onboarding'
-import type { Tab } from '../ui'
+import { TipBox, type Tab } from '../ui'
 import { CONSENT_DOCS } from '../mocks/db'
 import { SCENARIOS, MOCK_PHONE } from '../mocks/scenarios'
 import g from './gallery.module.css'
@@ -52,6 +53,7 @@ const DATES: HomeDates = {
 const SEASON = 'SEASON 01'
 const TAGS = ['주말엔 집에서', '연락은 하루 한두 번', '술은 가끔']
 const noop = () => {}
+const tip = (place: TipPlace) => tipFor(place, new Date())
 
 /**
  * 아직 구현하지 않은 로직을 부르면 화면 위에 알려 줍니다.
@@ -100,7 +102,7 @@ function S01() {
 
 function S02Area({ state = 'ask' }: { state?: AreaState }) {
   const go = useGo()
-  return <AreaScreen area={AREA} state={state} onCheck={() => go('S02b')} onBack={() => go('S01')} />
+  return <AreaScreen area={AREA} state={state} tip={tip('area')} onCheck={() => go('S02b')} onBack={() => go('S01')} />
 }
 
 function useConsents(docs: readonly (typeof CONSENT_DOCS)[number][]) {
@@ -132,6 +134,7 @@ function S02c({ mode = 'signup' }: { mode?: 'signup' | 'login' }) {
       phone={phone}
       code={code}
       wait={0}
+      tip={tip('phone')}
       onPhone={setPhone}
       onCode={(v) => setCode(v.replace(/\D/g, ''))}
       onSend={() => setStage('code')}
@@ -144,7 +147,7 @@ function S02c({ mode = 'signup' }: { mode?: 'signup' | 'login' }) {
 function Consent({ changed }: { changed: boolean }) {
   const go = useGo()
   const consents = useConsents(changed ? CONSENT_DOCS.filter((d) => d.kind === 'privacy') : [])
-  return <ConsentScreen seasonName={SEASON} {...consents} onNext={() => go('S03')} onBack={() => go('S06')} />
+  return <ConsentScreen seasonName={SEASON} {...consents} tip={tip('consent')} onNext={() => go('S03')} onBack={() => go('S06')} />
 }
 
 function S03() {
@@ -166,6 +169,7 @@ function S03() {
         youngest={r.youngest}
         oldest={r.oldest}
         birthYearsLabel={label}
+        tip={tip('age')}
         onChange={(youngest, oldest) => setR({ youngest, oldest })}
         onNext={() => go('survey')}
         onBack={() => go('S02c')}
@@ -210,6 +214,7 @@ function S04() {
       min={3}
       max={6}
       canRemove
+      tip={tip('photos')}
       onAdd={(f) => setPhotos((ps) => [...ps, { ...silhouette(ps.length), id: `${f.name}-${ps.length}`, url: URL.createObjectURL(f), position: ps.length + 1 }])}
       onReorder={(ids) => setPhotos((ps) => ids.map((id, i) => ({ ...ps.find((x) => x.id === id)!, position: i + 1 })))}
       onRemove={(id) => setPhotos((ps) => ps.filter((x) => x.id !== id))}
@@ -296,6 +301,7 @@ function S05b() {
 function Home({ state }: { state: HomeState }) {
   const go = useGo()
   const onTab = useTabs()
+  const tipPlace = homeTipPlace(state)
   const next: Partial<Record<HomeState['kind'], string>> = { browse: 'S08', rank: 'S10', result: 'S11', onboarding: 'S03', join: 'consent' }
   return (
     <HomeScreen
@@ -306,6 +312,7 @@ function Home({ state }: { state: HomeState }) {
       scheduleNote="발표 1월 3일 (일)"
       onAction={() => go(next[state.kind] ?? 'S06')}
       onSchedule={() => go('S06b')}
+      tip={tipPlace && tip(tipPlace)}
       onTab={onTab}
     />
   )
@@ -462,7 +469,7 @@ function S10() {
 
 function S17({ photos }: { photos: number }) {
   const go = useGo()
-  return <PhotoResultScreen photos={Array.from({ length: photos }, (_, i) => silhouette(10 + i))} until="2월 3일 (수)" onHome={() => go('S06')} onBack={() => go('S06')} />
+  return <PhotoResultScreen photos={Array.from({ length: photos }, (_, i) => silhouette(10 + i))} until="2월 3일 (수)" tip={tip('after')} onHome={() => go('S06')} onBack={() => go('S06')} />
 }
 
 function S11() {
@@ -584,6 +591,17 @@ function SheetBackdrop({ children }: { children: ReactNode }) {
   return <div style={{ minHeight: '100dvh', background: 'var(--color-scrim)' }}>{children}</div>
 }
 
+/** content/tips.json 의 TIP 을 한눈에 */
+function Tips() {
+  return (
+    <main style={{ display: 'grid', gap: 12, maxWidth: 390, margin: '0 auto', padding: 24, background: '#fff' }}>
+      {TIPS.map((t) => (
+        <TipBox key={t.id} tip={t} />
+      ))}
+    </main>
+  )
+}
+
 // ─── 목록 ───────────────────────────────────────────────
 
 interface Entry {
@@ -660,6 +678,10 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
       { id: 'S17-tie', name: '가장 많이 고른 내 사진 (두 장이 같음)', path: paths.photoResult, added: true, render: () => <S17 photos={2} /> },
       { id: 'S17-none', name: '가장 많이 고른 내 사진 (표가 모이지 않음)', path: paths.photoResult, added: true, render: () => <S17 photos={0} /> },
     ],
+  },
+  {
+    group: '빈 자리에 들어가는 연구 TIP',
+    items: [{ id: 'tips', name: 'TIP 모음', path: 'src/content/tips.json', added: true, render: () => <Tips /> }],
   },
 ]
 
