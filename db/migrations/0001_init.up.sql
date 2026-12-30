@@ -309,14 +309,17 @@ CREATE UNIQUE INDEX matches_one_revealed_woman ON matches (season_id, woman_id) 
 CREATE INDEX matches_man   ON matches (season_id, man_id);
 CREATE INDEX matches_woman ON matches (season_id, woman_id);
 
--- 연락처가 열린 쌍의 두 사람만 답한다. 누가 어느 쪽인지와 답할 수 있는 기간은 서버가 확인한다.
+-- 참가를 확정한 사람이면 짝을 찾지 못했어도 답한다. 짝을 찾은 사람에게만 물으면 재참여 의향이 좋게 치우친다.
+-- 묻는 문항(rules.FeedbackKeys)과 여는 시각(rules.FeedbackOpensAt)은 서버가 정한다.
+-- 매칭이 아니라 참가에 딸려 있어서, 상대가 탈퇴해 매칭이 지워져도 내 답은 남는다.
 -- 시즌 정리 때 합계만 seasons.stats 에 남기고 지운다.
 CREATE TABLE feedback (
-    match_id     bigint NOT NULL REFERENCES matches (id) ON DELETE CASCADE,
-    side         text NOT NULL CHECK (side IN ('man', 'woman')),
+    season_id    int  NOT NULL,
+    user_id      uuid NOT NULL,
     answers      jsonb NOT NULL CHECK (jsonb_typeof(answers) = 'object' AND answers <> '{}'),
     answered_at  timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (match_id, side)
+    PRIMARY KEY (season_id, user_id),
+    FOREIGN KEY (season_id, user_id) REFERENCES entries (season_id, user_id) ON DELETE CASCADE
 );
 
 -- ─── 알림과 안전 ──────────────────────────────────────────────────────────

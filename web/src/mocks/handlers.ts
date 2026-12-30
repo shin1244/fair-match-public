@@ -588,32 +588,27 @@ export const handlers = [
       return json(s.match)
     }),
   ),
-  http.get(
-    `${API}/matches/:match_id/feedback`,
-    signedIn((s, { params }) => {
-      const m = myMatchFor(s).match
-      if (!m || m.id !== Number(params.match_id)) return notFound()
-      return json(feedbackView(s, m.partner.display_name))
-    }),
-  ),
+  http.get(`${API}/seasons/:season_id/feedback`, participant((s) => json(feedbackView(s)))),
   http.put(
-    `${API}/matches/:match_id/feedback`,
-    signedIn(async (s, { request, params }) => {
-      const m = myMatchFor(s).match
-      if (!m || m.id !== Number(params.match_id)) return notFound()
+    `${API}/seasons/:season_id/feedback`,
+    participant(async (s, { request }) => {
+      if (Date.now() < Date.parse(feedbackOpensAt(s))) return phaseClosed()
       const b = await body<{ answers: Schemas['FeedbackAnswer'][] }>(request)
       if (!b?.answers?.length) return badRequest()
-      for (const a of b.answers) s.feedback = [...s.feedback.filter((x) => x.question_key !== a.question_key), a]
-      return json(feedbackView(s, m.partner.display_name))
+      for (const a of b.answers) {
+        if (!feedbackView(s).questions.some((q) => q.key === a.question_key)) return badRequest()
+        s.feedback = [...s.feedback.filter((x) => x.question_key !== a.question_key), a]
+      }
+      // 물어보지 않게 된 문항의 답은 지웁니다('만났어요'를 '아직이요'로 고치면 meet_again).
+      s.feedback = feedbackView(s).answers
+      return json(feedbackView(s))
     }),
   ),
 
   http.get(
     `${API}/seasons/:season_id/photo-result`,
     participant((s) => {
-      // 재매칭의 수락 마감. 수락 기간은 첫 매칭과 같습니다.
-      const { announce_at, accept_ends_at, rematch_at } = s.season.schedule
-      const at = Date.parse(rematch_at) + Date.parse(accept_ends_at) - Date.parse(announce_at)
+      const at = rematchEndsAt(s)
       const photos = Date.now() < at ? [] : s.photos.filter((p) => s.topPhotos.includes(p.id)).map(({ position: _, ...photo }) => photo)
       return json({ available_at: new Date(at).toISOString(), photos } satisfies PhotoResult)
     }),
@@ -650,17 +645,41 @@ function profileView(s: MockState): Schemas['Profile'] {
   }
 }
 
-function feedbackView(s: MockState, partnerName: string): Schemas['Feedback'] {
-  return {
-    available_at: s.season.schedule.announce_at,
-    questions: [
-      { key: 'contacted', prompt: `${partnerName} 님과\n연락해 봤나요?`, kind: 'choice', options: [{ value: 1, label: '네, 연락했어요' }, { value: 0, label: '아직이요' }] },
+/** 재매칭의 수락 마감(ms). 수락 기간은 첫 매칭과 같습니다. */
+function rematchEndsAt(s: MockState): number {
+  const { announce_at, accept_ends_at, rematch_at } = s.season.schedule
+  return Date.parse(rematch_at) + Date.parse(accept_ends_at) - Date.parse(announce_at)
+}
+
+/** 연락처가 열린 내 매칭. 없으면 null */
+function openedMatch(s: MockState) {
+  const m = myMatchFor(s).match
+  return m?.contact ? m : null
+}
+
+/** 서버 rules.FeedbackOpensAt */
+function feedbackOpensAt(s: MockState): string {
+  return openedMatch(s)?.feedback_available_at ?? new Date(rematchEndsAt(s)).toISOString()
+}
+
+/** 문항은 서버 rules.FeedbackKeys 와 같습니다. */
+function feedbackView(s: MockState): Schemas['Feedback'] {
+  const partner = openedMatch(s)?.partner.display_name
+  const met = s.feedback.some((a) => a.question_key === 'met' && a.value === 1)
+  const unsure = [{ value: 1, label: '네' }, { value: 0, label: '아니요' }, { value: 2, label: '잘 모르겠어요' }]
+  const questions: Schemas['Feedback']['questions'] = []
+  if (partner) {
+    questions.push(
+      { key: 'contacted', prompt: `${partner} 님과\n연락해 봤나요?`, kind: 'choice', options: [{ value: 1, label: '네, 연락했어요' }, { value: 0, label: '아직이요' }] },
       { key: 'met', prompt: '만나 봤나요?', kind: 'choice', options: [{ value: 1, label: '네, 만났어요' }, { value: 0, label: '아직이요' }] },
-      { key: 'again', prompt: '다음 시즌에도\n참여하고 싶나요?', kind: 'choice', options: [{ value: 1, label: '네' }, { value: 0, label: '아니요' }, { value: 2, label: '잘 모르겠어요' }] },
-      { key: 'comment', prompt: '더 하고 싶은\n말이 있나요?', kind: 'text' },
-    ],
-    answers: s.feedback,
+    )
+    if (met) questions.push({ key: 'meet_again', prompt: `${partner} 님을\n또 만나고 싶나요?`, kind: 'choice', options: unsure })
   }
+  questions.push(
+    { key: 'rejoin', prompt: '다음 시즌에도\n참여하고 싶나요?', kind: 'choice', options: unsure },
+    { key: 'comment', prompt: '더 하고 싶은\n말이 있나요?', kind: 'text' },
+  )
+  return { available_at: feedbackOpensAt(s), questions, answers: s.feedback.filter((a) => questions.some((q) => q.key === a.question_key)) }
 }
 
 // 시나리오 밖에서도 쓰는 값(테스트)

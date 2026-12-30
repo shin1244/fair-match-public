@@ -411,6 +411,7 @@ type MatchResponseInput struct {
 	Response string `json:"response"` // accept, decline
 }
 
+// Feedback 은 시즌이 끝날 무렵 참가자 모두에게 묻는 설문이다. 문항은 rules.FeedbackKeys 로 고른다.
 type Feedback struct {
 	AvailableAt time.Time          `json:"available_at"`
 	Questions   []FeedbackQuestion `json:"questions"`
@@ -435,7 +436,7 @@ type FeedbackAnswer struct {
 	Text        *string `json:"text,omitempty"`
 }
 
-// FeedbackInput 은 PUT /matches/{id}/feedback 의 본문이다.
+// FeedbackInput 은 PUT /seasons/{id}/feedback 의 본문이다.
 type FeedbackInput struct {
 	Answers []FeedbackAnswer `json:"answers"`
 }

@@ -272,15 +272,13 @@ describe('목 서버가 명세대로 답한다', () => {
     expect(result.photos.map((p: { id: string }) => p.id)).toEqual([mine[1]!.id])
   })
 
-  it('발표 뒤: 수락, 신고, 피드백, 재매칭 참여', async () => {
+  it('발표 뒤: 수락, 신고, 재매칭 참여', async () => {
     start('respond')
     const m = await call('get', '/seasons/{season_id}/match', { season_id: S })
     expect(m.body.status).toBe('respond')
     const accepted = await call('post', '/matches/{match_id}/response', { match_id: m.body.match.id }, { response: 'accept' })
     expect(accepted.body.status).toBe('waiting_partner')
     expect((await call('post', '/matches/{match_id}/response', { match_id: m.body.match.id }, { response: 'decline' })).body.error.code).toBe('already_responded')
-    await call('get', '/matches/{match_id}/feedback', { match_id: m.body.match.id })
-    await call('put', '/matches/{match_id}/feedback', { match_id: m.body.match.id }, { answers: [{ question_key: 'contacted', value: 1 }] })
     await call('post', '/reports', {}, { season_id: S, target_user_id: MOCK.partnerId, reason: 'photo', block: true })
     await call('get', '/me/reports')
 
@@ -294,6 +292,30 @@ describe('목 서버가 명세대로 답한다', () => {
     expect((await call('get', '/seasons/{season_id}/match', { season_id: S })).body.rematch.opted_in).toBe(false)
     await call('delete', '/seasons/{season_id}/entry', { season_id: S })
     await call('delete', '/me')
+  })
+
+  it('피드백: 만난 사람에게만 또 만나고 싶은지, 짝을 못 찾은 사람에게도 재참여 의향을 묻는다', async () => {
+    const get = async () => (await call('get', '/seasons/{season_id}/feedback', { season_id: S })).body
+    const put = (question_key: string, value: number) => call('put', '/seasons/{season_id}/feedback', { season_id: S }, { answers: [{ question_key, value }] })
+    const keys = (f: { questions: { key: string }[] }) => f.questions.map((q) => q.key)
+    const answered = (f: { answers: { question_key: string }[] }) => f.answers.map((a) => a.question_key)
+
+    start('connected')
+    expect(keys(await get())).toEqual(['contacted', 'met', 'rejoin', 'comment'])
+    expect((await put('meet_again', 1)).status).toBe(400)
+    expect(keys((await put('met', 1)).body)).toEqual(['contacted', 'met', 'meet_again', 'rejoin', 'comment'])
+    expect(answered((await put('meet_again', 1)).body)).toEqual(['met', 'meet_again'])
+    expect(answered((await put('met', 0)).body)).toEqual(['met'])
+    expect(answered((await put('met', 1)).body)).toEqual(['met'])
+
+    start('unmatched')
+    expect(Date.parse((await get()).available_at)).toBeGreaterThan(Date.now())
+    expect((await put('rejoin', 1)).body.error.code).toBe('phase_closed')
+
+    start('photos') // 짝 없이 매칭이 모두 끝난 뒤
+    expect(keys(await get())).toEqual(['rejoin', 'comment'])
+    expect(answered((await put('rejoin', 2)).body)).toEqual(['rejoin'])
+    expect((await put('met', 1)).status).toBe(400)
   })
 
   it('쿠키 방식 쓰기 요청은 X-Requested-With 가 없으면 400(서버와 같음)', async () => {

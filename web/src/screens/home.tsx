@@ -122,6 +122,8 @@ export function HomeScreen(p: {
   onSchedule: () => void
   /** 가장 많이 고른 내 사진(S17). 볼 수 있을 때만 */
   onPhotoResult?: () => void
+  /** 시즌 피드백 설문(S16). 짝을 찾지 못한 사람도 답합니다. 답할 수 있을 때만 */
+  onFeedback?: () => void
   onTab: (t: Tab) => void
 }) {
   const c = homeCopy(p.state, p.dates)
@@ -152,6 +154,7 @@ export function HomeScreen(p: {
         </section>
         <div style={{ padding: '0 8px' }}>
           {p.onPhotoResult && <ListRow label="가장 많이 고른 내 사진" onClick={p.onPhotoResult} plain />}
+          {p.onFeedback && <ListRow label="이번 시즌 이야기 들려주기" onClick={p.onFeedback} plain />}
           <ListRow label="시즌 일정" value={p.scheduleNote} onClick={p.onSchedule} plain />
         </div>
       </Body>

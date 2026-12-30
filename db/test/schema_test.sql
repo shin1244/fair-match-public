@@ -390,15 +390,25 @@ SELECT pg_temp.fails('시즌 참가자가 아닌 사람과는 매칭할 수 없�
     $$INSERT INTO matches (season_id, run_id, man_id, woman_id, kind, accept_deadline)
       VALUES (1, 4, pg_temp.u('a2'), pg_temp.u('c1'), 'ranked', now())$$, '23503');
 
-SELECT pg_temp.ok('두 사람이 각자 피드백을 낸다',
-    $$INSERT INTO feedback (match_id, side, answers)
-      SELECT id, s, '{"contacted": 1}' FROM matches, unnest(ARRAY['man', 'woman']) s WHERE run_id = 3$$);
-SELECT pg_temp.fails('한 쪽이 두 번 낼 수 없다',
-    $$INSERT INTO feedback (match_id, side, answers) SELECT id, 'man', '{"contacted": 2}' FROM matches WHERE run_id = 3$$, '23505');
-SELECT pg_temp.fails('매칭의 두 사람이 아닌 자리는 없다',
-    $$INSERT INTO feedback (match_id, side, answers) SELECT id, 'other', '{"contacted": 1}' FROM matches WHERE run_id = 2$$, '23514');
+SELECT pg_temp.ok('짝을 찾은 두 사람과 찾지 못한 사람이 각자 피드백을 낸다',
+    $$INSERT INTO feedback (season_id, user_id, answers)
+      VALUES (1, pg_temp.u('a1'), '{"contacted": 1, "met": 1, "meet_again": 1, "rejoin": 1}'),
+             (1, pg_temp.u('b2'), '{"contacted": 1, "met": 1, "meet_again": 1, "rejoin": 0}'),
+             (1, pg_temp.u('a3'), '{"contacted": 1, "met": 1, "meet_again": 1}'),
+             (1, pg_temp.u('b3'), '{"contacted": 1, "met": 1, "meet_again": 0}'),
+             (1, pg_temp.u('b1'), '{"rejoin": 2}')$$);
+SELECT pg_temp.fails('한 시즌에 한 사람은 한 번만 낸다(고치기는 UPDATE)',
+    $$INSERT INTO feedback (season_id, user_id, answers) VALUES (1, pg_temp.u('a1'), '{"rejoin": 0}')$$, '23505');
+SELECT pg_temp.fails('시즌 참가자가 아니면 피드백을 낼 수 없다',
+    $$INSERT INTO feedback (season_id, user_id, answers) VALUES (1, pg_temp.u('c1'), '{"rejoin": 1}')$$, '23503');
 SELECT pg_temp.fails('빈 피드백은 안 된다',
-    $$INSERT INTO feedback (match_id, side, answers) SELECT id, 'man', '{}' FROM matches WHERE run_id = 2$$, '23514');
+    $$UPDATE feedback SET answers = '{}' WHERE user_id = pg_temp.u('b1')$$, '23514');
+SELECT pg_temp.is('만났고 둘 다 또 만나고 싶다고 답한 쌍을 센다',
+    $$SELECT count(*)::text FROM matches m
+        JOIN feedback fm ON fm.season_id = m.season_id AND fm.user_id = m.man_id
+        JOIN feedback fw ON fw.season_id = m.season_id AND fw.user_id = m.woman_id
+       WHERE m.season_id = 1 AND m.revealed_at IS NOT NULL
+         AND fm.answers @> '{"met": 1, "meet_again": 1}' AND fw.answers @> '{"met": 1, "meet_again": 1}'$$, '1');
 
 -- ─── 알림 ─────────────────────────────────────────────────────────────────
 
@@ -436,6 +446,10 @@ SELECT pg_temp.ok('탈퇴하면 계정을 지운다', $$DELETE FROM users WHERE 
 SELECT pg_temp.is('탈퇴한 사람의 시즌 데이터는 함께 지워진다',
     $$SELECT ((SELECT count(*) FROM entries WHERE user_id = pg_temp.u('a2'))
             + (SELECT count(*) FROM candidate_pairs WHERE man_id = pg_temp.u('a2')))::text$$, '0');
+DELETE FROM users WHERE id = pg_temp.u('b3');
+SELECT pg_temp.is('상대가 탈퇴하면 매칭과 상대의 피드백은 지워지고 내 피드백은 남는다',
+    $$SELECT (SELECT count(*) FROM matches WHERE man_id = pg_temp.u('a3')) || ',' || (SELECT count(*) FROM feedback WHERE user_id = pg_temp.u('b3'))
+          || ',' || (SELECT count(*) FROM feedback WHERE user_id = pg_temp.u('a3'))$$, '0,0,1');
 SELECT pg_temp.is('신고는 남고 신고 대상 ID 만 비운다',
     $$SELECT (target_user_id IS NULL) || ',' || encode(target_phone_hmac, 'hex') FROM reports WHERE id = 1$$, 'true,a2');
 SELECT pg_temp.is('차단은 번호 해시로 남는다',

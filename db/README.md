@@ -8,7 +8,7 @@
 | --- | --- |
 | [`migrations/0001_init.up.sql`](migrations/0001_init.up.sql) | 테이블 17개, 뷰 2개 |
 | [`migrations/0001_init.down.sql`](migrations/0001_init.down.sql) | 되돌리기 |
-| [`test/schema_test.sql`](test/schema_test.sql) | DB가 막아야 하는 것과 지운 뒤 남는 것 127가지. 끝에 ROLLBACK 합니다 |
+| [`test/schema_test.sql`](test/schema_test.sql) | DB가 막아야 하는 것과 지운 뒤 남는 것 129가지. 끝에 ROLLBACK 합니다 |
 | [`test/run.sh`](test/run.sh) | 빈 DB에 up → 테스트 → down → up → down |
 
 ```sh
@@ -61,7 +61,8 @@ DB가 막는 규칙은 테스트 파일에서 볼 수 있습니다. 아래는 �
 - 순위에 넣은 사람마다 그 사람의 볼 수 있는 사진을 한 장 골랐는지(`rules.CheckRanking`)
 - 사진 결과는 재매칭의 수락 마감(`rematch_at + accept_window`)이 지난 뒤부터 시즌 정리 전까지만 내보내기. 두 표 이상 받은 사진만 알리기(`rules.TopPhotos`)
 - 후보와 순위는 `candidate_views`로 읽기. `interest_to_me`는 관심 마감 뒤에만 내보내기
-- 피드백을 내는 사람이 `man`인지 `woman`인지, 연락처가 열린 쌍인지, 답할 수 있는 기간인지
+- 피드백을 답할 수 있는 기간인지(`rules.FeedbackOpensAt`), 그 사람에게 묻는 문항인지(`rules.FeedbackKeys`). 참가를 확정한 사람이면 짝을 찾지 못했어도 답합니다
+- `meet_again`(이 분을 또 만나고 싶은지)의 답은 둘 다 '네'여도 상대에게 알리지 않기
 
 사진 자리와 순위의 유일 제약은 커밋할 때 검사합니다. 겹치면 `UPDATE`가 아니라 `COMMIT`이 `23505`로 실패하므로 그 오류를 처리해야 합니다. `ON CONFLICT`의 대상으로도 쓸 수 없습니다.
 

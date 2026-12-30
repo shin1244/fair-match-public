@@ -551,18 +551,26 @@ function S15() {
   return <MeScreen name="도윤" photo={null} notifyLabel="메일로 받기" retentionLabel="시즌이 끝나면 삭제" dataNote="내려받기" onItem={noop} onCancelEntry={noop} onDeleteAccount={noop} onTab={onTab} />
 }
 
-function S16() {
+function S16({ again }: { again?: boolean }) {
   const go = useGo()
   const [sel, setSel] = useState<number | null>(null)
   return (
     <FeedbackScreen
-      index={1}
-      total={4}
-      prompt={'서연 님과\n연락해 봤나요?'}
-      options={[
-        { value: 1, label: '네, 연락했어요' },
-        { value: 0, label: '아직이요' },
-      ]}
+      index={again ? 3 : 1}
+      total={again ? 5 : 4}
+      prompt={again ? '서연 님을\n또 만나고 싶나요?' : '서연 님과\n연락해 봤나요?'}
+      options={
+        again
+          ? [
+              { value: 1, label: '네' },
+              { value: 0, label: '아니요' },
+              { value: 2, label: '잘 모르겠어요' },
+            ]
+          : [
+              { value: 1, label: '네, 연락했어요' },
+              { value: 0, label: '아직이요' },
+            ]
+      }
       selected={sel}
       onSelect={setSel}
       onBack={() => go('S12')}
@@ -646,6 +654,7 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
       { id: 'S13-unmatched', name: '미매칭', path: paths.match, added: true, render: () => <S13 unmatched /> },
       { id: 'S14', name: '신고 (시트)', path: `${paths.candidate(':id')}?sheet=report`, render: () => <S14 /> },
       { id: 'S16', name: '피드백 설문', path: paths.feedback, render: () => <S16 /> },
+      { id: 'S16-again', name: '피드백 설문 (만난 사람에게만)', path: paths.feedback, added: true, render: () => <S16 again /> },
       { id: 'S17', name: '가장 많이 고른 내 사진', path: paths.photoResult, added: true, render: () => <S17 photos={1} /> },
       { id: 'S17-tie', name: '가장 많이 고른 내 사진 (두 장이 같음)', path: paths.photoResult, added: true, render: () => <S17 photos={2} /> },
       { id: 'S17-none', name: '가장 많이 고른 내 사진 (표가 모이지 않음)', path: paths.photoResult, added: true, render: () => <S17 photos={0} /> },

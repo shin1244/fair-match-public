@@ -23,6 +23,7 @@ npm run dev
 | [상호 수락](http://localhost:5173/match?scenario=connected) | 연락처와 첫 대화 주제 |
 | [사전 지목](http://localhost:5173/match?scenario=mutual) | 서로 지목해 발표와 함께 연락처가 열리는 경우 |
 | [내 사진 결과](http://localhost:5173/photo-result?scenario=photos) | 매칭이 모두 끝난 뒤, 가장 많이 고른 내 사진 |
+| [시즌 설문](http://localhost:5173/match/feedback?scenario=photos) | 짝을 찾지 못한 사람이 답하는 설문. [연락처가 열린 사람의 설문](http://localhost:5173/match/feedback?scenario=connected)은 문항이 더 많습니다 |
 | [화면 모음](http://localhost:5173/dev) | 화면별 예시와 다른 시나리오 |
 
 시나리오 링크를 열면 예시 상태로 다시 시작합니다. 데모에서는 문자를 보내지 않습니다. 어느 번호를 적어도 코드 `123456`이 맞고, 가입한 사람으로 로그인할 때의 번호는 `010-0000-0000`입니다.
