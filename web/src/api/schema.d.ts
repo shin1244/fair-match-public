@@ -206,6 +206,8 @@ export interface paths {
         /**
          * 알림 메일과 알림 설정 바꾸기 (연락처 단계, S15 알림)
          * @description `email` 은 단계가 바뀔 때 알림을 받을 주소입니다. 확인 메일을 보내지 않으므로 본인 주소인지, 그 회사 사람인지는 알 수 없습니다.
+         *     메일 모양이 아니거나 임시 메일이면 `400 invalid_request` 이고, `fields` 의 `email` 코드가 각각 `format`, `disposable` 입니다.
+         *     gmail.com 같은 개인 메일은 받지만 `company_domain` 이 null 이라 '같은 회사 빼기'를 할 수 없습니다.
          */
         patch: operations["updateMe"];
         trace?: never;

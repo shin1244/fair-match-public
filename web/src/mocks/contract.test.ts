@@ -160,6 +160,7 @@ describe('목 서버가 명세대로 답한다', () => {
     // 알림 메일이 없으면 참가를 확정하지 못합니다.
     expect((await call('post', '/seasons/{season_id}/entry/complete', { season_id: S })).body.error.fields.map((f: { field: string }) => f.field)).toEqual(['email'])
     expect((await call('patch', '/me', {}, { email: 'jimin@' })).body.error.fields[0].field).toBe('email')
+    expect((await call('patch', '/me', {}, { email: 'jimin@mailinator.com' })).body.error.fields[0]).toEqual({ field: 'email', code: 'disposable' })
     expect((await call('patch', '/me', {}, { email: 'jimin@gmail.com' })).body.company_domain).toBeNull()
     expect((await call('patch', '/me', {}, { email: 'Jimin@Example.com' })).body).toMatchObject({ email: 'jimin@example.com', company_domain: 'example.com' })
 

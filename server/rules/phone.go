@@ -51,7 +51,7 @@ func PhoneHMAC(key []byte, normalized string) []byte {
 var domainLabel = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 // NormalizeEmail 은 알림 메일 주소를 저장하는 모양(소문자)으로 바꾼다. 254자 이하이고,
-// '@' 앞이 공백 없는 ASCII, 뒤가 점으로 나뉜 도메인이어야 한다. 아니면 InvalidRequest.
+// '@' 앞이 공백 없는 ASCII, 뒤가 점으로 나뉜 도메인이어야 한다. 임시 메일도 받지 않는다. 아니면 InvalidRequest.
 // 본인 주소인지는 확인하지 않는다.
 func NormalizeEmail(raw string) (string, error) {
 	bad := apierr.New(apierr.InvalidRequest).WithMessage("메일 주소를 확인해 주세요.").WithField("email", "format")
@@ -73,6 +73,9 @@ func NormalizeEmail(raw string) (string, error) {
 		if !domainLabel.MatchString(l) { // '@' 가 두 개인 주소도 여기서 걸린다
 			return "", bad
 		}
+	}
+	if IsDisposableDomain(domain) {
+		return "", apierr.New(apierr.InvalidRequest).WithMessage("임시 메일은 쓸 수 없어요. 회사 메일이나 평소에 쓰는 메일을 적어 주세요.").WithField("email", "disposable")
 	}
 	return s, nil
 }

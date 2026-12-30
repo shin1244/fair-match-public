@@ -249,6 +249,7 @@ function S05() {
         phone={phone}
         excluded={list}
         onExcludeSameOrg={setSame}
+        onChangeEmail={() => go('contact')}
         onPhone={setPhone}
         onAdd={() => {
           const n = attempt(() => normalizePhone(phone), null)
@@ -614,7 +615,7 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
       { id: 'survey', name: '설문 한 문항', path: paths.survey(1), added: true, render: () => <Survey /> },
       { id: 'S04', name: '사진', path: paths.photos, render: () => <S04 /> },
       { id: 'S04b', name: '소개 (한 줄 칸 추가)', path: paths.intro, render: () => <S04b /> },
-      { id: 'contact', name: '연락처와 알림 메일', path: paths.contact, added: true, render: () => <ContactDemo /> },
+      { id: 'contact', name: '연락처와 회사 메일', path: paths.contact, added: true, render: () => <ContactDemo /> },
       { id: 'S05', name: '피하고 싶은 사람', path: paths.exclude, render: () => <S05 /> },
       { id: 'S05b', name: '만나고 싶었던 사람', path: paths.crush, render: () => <S05b /> },
     ],

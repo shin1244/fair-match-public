@@ -102,6 +102,9 @@ function companyDomain(email: string): string | null {
   return ['gmail.com', 'naver.com', 'daum.net', 'kakao.com', 'icloud.com'].includes(domain) ? null : domain
 }
 
+/** 서버 rules.IsDisposableDomain 을 줄인 것 */
+const isDisposable = (email: string) => ['mailinator.com', 'yopmail.com', 'ruu.kr'].includes(email.split('@')[1]!)
+
 const phoneUnverified = () => fail(422, 'phone_unverified', '휴대폰 인증을 다시 해 주세요.')
 
 const INVITE_CODE = /^[A-HJ-NP-Z2-9]{10}$/
@@ -208,6 +211,9 @@ export const handlers = [
       if (b.email !== undefined) {
         const email = b.email.trim().toLowerCase()
         if (!isEmail(email)) return fail(400, 'invalid_request', '메일 주소를 다시 확인해 주세요.', [{ field: 'email', code: 'invalid' }])
+        if (isDisposable(email)) {
+          return fail(400, 'invalid_request', '임시 메일은 쓸 수 없어요. 회사 메일이나 평소에 쓰는 메일을 적어 주세요.', [{ field: 'email', code: 'disposable' }])
+        }
         s.me = { ...s.me, email, company_domain: companyDomain(email) }
       }
       if (typeof b.notify_email === 'boolean') s.me.notify_email = b.notify_email

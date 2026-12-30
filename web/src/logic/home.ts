@@ -2,7 +2,7 @@ import type { Entry, MyMatch, OnboardingStep, Season } from '../api/types'
 
 /**
  * 필수 온보딩 단계의 화면 순서.
- * 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 알림 메일
+ * 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 회사 메일
  */
 export const ONBOARDING_ORDER: readonly OnboardingStep[] = [
   'consents',
