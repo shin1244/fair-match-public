@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CrushScreen, StartScreen } from './onboarding'
+import { CrushScreen, ExcludeScreen, StartScreen } from './onboarding'
 
 // jsdom은 dialog의 열기·닫기 메서드를 제공하지 않는다.
 HTMLDialogElement.prototype.showModal ??= function () {
@@ -83,4 +83,41 @@ it('시작 화면은 참가자가 있을 때만 남녀 수를 보여 준다', ()
   expect(screen.queryByText(/지금 참가자는/)).toBeNull()
   rerender(start(0, 3))
   expect(screen.getByText('지금 참가자는 여자 0명, 남자 3명이에요.')).toBeTruthy()
+})
+
+function renderExclude(companyDomain: string | null) {
+  const answer = vi.fn()
+  const addEmail = vi.fn()
+  render(
+    <ExcludeScreen
+      companyDomain={companyDomain}
+      excludeSameOrg
+      phone=""
+      excluded={[]}
+      onExcludeSameOrg={answer}
+      onAddEmail={addEmail}
+      onPhone={vi.fn()}
+      onAdd={vi.fn()}
+      onRemove={vi.fn()}
+      onNext={vi.fn()}
+      onBack={vi.fn()}
+      onRules={vi.fn()}
+    />,
+  )
+  return { answer, addEmail }
+}
+
+it('회사 메일을 적은 사람에게 그 도메인을 보여 주며 같은 회사 사람을 뺄지 묻는다', () => {
+  const { answer } = renderExclude('example.co.kr')
+  expect(screen.getByText('@example.co.kr 메일을 적은 사람을 모두 뺄까요?')).toBeTruthy()
+  expect(screen.getByRole('button', { name: '빼 주세요', pressed: true })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '괜찮아요', pressed: false }))
+  expect(answer).toHaveBeenCalledWith(false)
+})
+
+it('회사 메일이 없으면 묻지 않고 메일을 적는 길을 보여 준다', () => {
+  const { addEmail } = renderExclude(null)
+  expect(screen.queryByRole('button', { name: '빼 주세요' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '회사 메일 적기' }))
+  expect(addEmail).toHaveBeenCalledOnce()
 })

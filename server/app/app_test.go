@@ -352,9 +352,13 @@ func TestUpdateMe(t *testing.T) {
 	if err != nil || me.NotifyEmail || *me.Email != "doyun@example.co.kr" {
 		t.Fatalf("%+v %v", me, err)
 	}
-	bad := "doyun"
-	_, err = e.svc.UpdateMe(e.ctx, c, api.MePatch{Email: &bad})
-	e.code(err, apierr.InvalidRequest)
+	for _, bad := range []string{"doyun", "doyun@gmail.com", "doyun@mailinator.com"} {
+		_, err = e.svc.UpdateMe(e.ctx, c, api.MePatch{Email: &bad})
+		e.code(err, apierr.InvalidRequest)
+	}
+	if me, err = e.svc.GetMe(e.ctx, c); err != nil || *me.Email != "doyun@example.co.kr" {
+		t.Fatalf("거절한 메일로 바뀌었습니다: %+v %v", me, err)
+	}
 	_, err = e.svc.UpdateMe(e.ctx, c, api.MePatch{})
 	e.code(err, apierr.InvalidRequest)
 }

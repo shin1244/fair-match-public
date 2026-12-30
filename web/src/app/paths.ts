@@ -12,7 +12,7 @@ export const paths = {
   survey: (n: number) => `/join/survey/${n}`, // 설문(시안 없음)
   photos: '/join/photos', // S04
   intro: '/join/intro', // S04b
-  contact: '/join/contact', // 연락처와 알림 메일(시안 없음)
+  contact: '/join/contact', // 연락처와 회사 메일(시안 없음)
   exclude: '/join/exclude', // S05
   crush: '/join/crush', // S05b
   home: '/home', // S06 (발표 대기 등 홈 상태 포함)

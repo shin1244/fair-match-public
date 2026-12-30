@@ -1,7 +1,7 @@
 package rules
 
-// ─── 전화번호와 메일 ────────────────────────────────────────────────────
-// 쓰는 곳: 가입·로그인(인증한 번호), 제외·지목 목록(적은 번호), PATCH /me(알림 메일).
+// ─── 전화번호 ──────────────────────────────────────────────────────────
+// 쓰는 곳: 가입·로그인(인증한 번호), 제외·지목 목록(적은 번호).
 
 import (
 	"crypto/hmac"
@@ -46,33 +46,4 @@ func PhoneHMAC(key []byte, normalized string) []byte {
 	m := hmac.New(sha256.New, key)
 	m.Write([]byte("phone\x00" + normalized))
 	return m.Sum(nil)
-}
-
-var domainLabel = regexp.MustCompile(`^[a-z0-9-]+$`)
-
-// NormalizeEmail 은 알림 메일 주소를 저장하는 모양(소문자)으로 바꾼다. 254자 이하이고,
-// '@' 앞이 공백 없는 ASCII, 뒤가 점으로 나뉜 도메인이어야 한다. 아니면 InvalidRequest.
-// 본인 주소인지는 확인하지 않는다.
-func NormalizeEmail(raw string) (string, error) {
-	bad := apierr.New(apierr.InvalidRequest).WithMessage("메일 주소를 확인해 주세요.").WithField("email", "format")
-	s := strings.ToLower(strings.TrimSpace(raw))
-	local, domain, ok := strings.Cut(s, "@")
-	if !ok || local == "" || len(s) > 254 {
-		return "", bad
-	}
-	for _, r := range local {
-		if r < 0x21 || r > 0x7e {
-			return "", bad
-		}
-	}
-	labels := strings.Split(domain, ".")
-	if len(labels) < 2 {
-		return "", bad
-	}
-	for _, l := range labels {
-		if !domainLabel.MatchString(l) { // '@' 가 두 개인 주소도 여기서 걸린다
-			return "", bad
-		}
-	}
-	return s, nil
 }

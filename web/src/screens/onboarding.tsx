@@ -19,6 +19,7 @@ import {
   Progress,
   RadioCard,
   Screen,
+  SectionLabel,
   Sheet,
   Stack,
   TextArea,
@@ -875,14 +876,14 @@ const CONTACT_KINDS: { kind: Contact['kind']; label: string; placeholder: string
 ]
 
 /**
- * 연락처와 알림 메일 받기. 상호 호감 쌍은 발표 때 바로 열리므로 참가 확정 전에 받아야 해서 S04b 뒤에 넣었습니다.
+ * 연락처와 회사 메일 받기. 상호 호감 쌍은 발표 때 바로 열리므로 참가 확정 전에 받아야 해서 S04b 뒤에 넣었습니다.
  * 시안에 없어서 새로 만든 화면입니다.
  */
 export function ContactScreen(p: {
   kind: Contact['kind']
   value: string
   error?: string | null
-  /** 단계 알림을 받을 메일 */
+  /** 회사 메일. 같은 회사 빼기와 단계 알림에 씁니다 */
   email: string
   emailError?: string | null
   onKind: (k: Contact['kind']) => void
@@ -925,16 +926,16 @@ export function ContactScreen(p: {
         />
         <Stack gap={10} style={{ paddingTop: 12 }}>
           <UnderlineInput
-            label="알림 받을 메일"
+            label="회사 메일"
             type="email"
             inputMode="email"
             autoComplete="email"
-            placeholder="알림 받을 메일 주소"
+            placeholder="회사 메일 주소"
             value={p.email}
             error={p.emailError}
             onChange={(e) => p.onEmail(e.currentTarget.value)}
           />
-          <Fine>단계가 바뀔 때만 보내요. 상대에게는 보이지 않아요. 회사 메일을 적으면 같은 회사 사람을 후보에서 뺄 수 있어요.</Fine>
+          <Fine>지메일, 네이버 같은 개인 메일은 쓸 수 없어요. 같은 회사 사람을 후보에서 뺄 때 쓰고, 단계가 바뀔 때만 이 주소로 알려 드려요. 상대에게는 보이지 않아요.</Fine>
         </Stack>
       </Body>
     </Screen>
@@ -944,7 +945,7 @@ export function ContactScreen(p: {
 // ─── S05 피하고 싶은 사람 ────────────────────────────────
 
 export function ExcludeScreen(p: {
-  /** 알림 메일의 회사 도메인. 누구나 쓰는 메일이면 null: 같은 회사 스위치를 숨깁니다 */
+  /** 회사 메일의 도메인. 아직 메일을 적지 않았으면 null: 같은 회사를 묻는 대신 메일을 적게 안내합니다 */
   companyDomain: string | null
   excludeSameOrg: boolean
   phone: string
@@ -952,6 +953,8 @@ export function ExcludeScreen(p: {
   /** 화면용으로 가린 번호. 예: '010-****-1234' */
   excluded: { id: number; masked: string }[]
   onExcludeSameOrg: (v: boolean) => void
+  /** 메일을 적는 화면으로 */
+  onAddEmail: () => void
   onPhone: (v: string) => void
   onAdd: () => void
   onRemove: (id: number) => void
@@ -969,15 +972,34 @@ export function ExcludeScreen(p: {
           <Title size={30}>{'마주치고 싶지 않은\n사람이 있나요?'}</Title>
           <Lead>서로 후보에 나오지 않아요. 상대는 알 수 없어요.</Lead>
         </Stack>
-        <div>
-          {p.companyDomain && (
-            <ToggleRow
-              label="같은 회사 사람 모두"
-              sub={`알림 메일이 @${p.companyDomain}인 사람을 빼요`}
-              checked={p.excludeSameOrg}
-              onChange={p.onExcludeSameOrg}
-            />
+        <Stack gap={12}>
+          <SectionLabel>같은 회사 사람</SectionLabel>
+          {p.companyDomain ? (
+            <>
+              <Lead>@{p.companyDomain} 메일을 적은 사람을 모두 뺄까요?</Lead>
+              <div className={x.segments} role="group" aria-label="같은 회사 사람을 뺄까요?">
+                <button type="button" className={x.segment} aria-pressed={p.excludeSameOrg} onClick={() => p.onExcludeSameOrg(true)}>
+                  빼 주세요
+                </button>
+                <button type="button" className={x.segment} aria-pressed={!p.excludeSameOrg} onClick={() => p.onExcludeSameOrg(false)}>
+                  괜찮아요
+                </button>
+              </div>
+              <Fine>다른 메일을 적은 동료는 알 수 없어요. 꼭 피하고 싶은 사람은 아래에 번호로 추가해 주세요.</Fine>
+            </>
+          ) : (
+            <>
+              <Lead>회사 메일을 적으면 같은 회사 사람을 뺄 수 있어요.</Lead>
+              <div className={x.segments}>
+                <button type="button" className={x.segment} onClick={p.onAddEmail}>
+                  회사 메일 적기
+                </button>
+              </div>
+            </>
           )}
+        </Stack>
+        <div>
+          <SectionLabel>전화번호로 빼기</SectionLabel>
           <div style={{ paddingTop: 8 }}>
             <InputRow>
               <UnderlineInput

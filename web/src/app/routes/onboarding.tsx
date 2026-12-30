@@ -1,4 +1,4 @@
-// 가입한 사람의 참가 신청 화면 연결: 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 알림 메일 → S05 → S05b.
+// 가입한 사람의 참가 신청 화면 연결: 동의 → S03 나이대 → 설문 → S04 사진 → S04b 소개 → 연락처와 회사 메일 → S05 → S05b.
 // 각 화면은 저장에 성공해야 다음으로 갑니다. 내 정보에서 고치러 왔으면(?from=me) 그 묶음만 돌고 돌아갑니다.
 import { useState } from 'react'
 import { redirect, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router'
@@ -348,7 +348,7 @@ export function IntroRoute() {
   )
 }
 
-// ─── 연락처와 알림 메일 ─────────────────────────────────────────────
+// ─── 연락처와 회사 메일 ─────────────────────────────────────────────
 
 const CONTACT_LABEL: Record<Contact['kind'], string> = { phone: '전화번호', kakao: '카카오톡 ID', instagram: '인스타그램', other: '연락처' }
 
@@ -374,11 +374,19 @@ export function ContactRoute() {
     const mail = email.trim()
     if (!isEmail(mail)) return setEmailError('메일 주소를 다시 확인해 주세요.')
     const body = kind === 'phone' ? { kind, value: normalizePhone(c.value)! } : c
-    void run(async () => {
-      await unwrap(api.PUT('/me/contact', { body }))
-      if (mail !== me.email) await unwrap(api.PATCH('/me', { body: { email: mail } }))
-      nav.next()
-    })
+    void run(
+      async () => {
+        await unwrap(api.PUT('/me/contact', { body }))
+        if (mail !== me.email) await unwrap(api.PATCH('/me', { body: { email: mail } }))
+        nav.next()
+      },
+      (e) => {
+        // 개인 메일이나 임시 메일처럼 서버만 아는 이유로 거절하면 메일 칸 아래에 보여 줍니다.
+        if (!e.fields.some((f) => f.field === 'email')) return false
+        setEmailError(e.message)
+        return true
+      },
+    )
   }
 
   return (
@@ -432,7 +440,8 @@ export function ExcludeRoute() {
   const { error, clear, run } = useRun()
   const path = { params: { path: sid(season) } }
 
-  const toggleSameOrg = (on: boolean) => {
+  const changeSameOrg = (on: boolean) => {
+    if (on === sameOrg) return
     setSameOrg(on)
     void run(() => unwrap(api.PATCH('/seasons/{season_id}/entry', { ...path, body: { exclude_same_org: on } }))).then((ok) => !ok && setSameOrg(!on))
   }
@@ -461,7 +470,8 @@ export function ExcludeRoute() {
         phone={phone}
         error={fieldError}
         excluded={items.map((x) => ({ id: x.id, masked: maskPhone(x.phone_hint) }))}
-        onExcludeSameOrg={toggleSameOrg}
+        onExcludeSameOrg={changeSameOrg}
+        onAddEmail={() => nav.next(paths.contact)}
         onPhone={(v) => {
           setPhone(v)
           setFieldError(null)

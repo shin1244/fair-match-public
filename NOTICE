@@ -1,6 +1,10 @@
 Fair Match is licensed under the GNU Affero General Public License,
 version 3 only (AGPL-3.0-only). See LICENSE.
 
+server/rules/disposable_domains.txt is an unmodified copy of the list from
+https://github.com/disposable-email-domains/disposable-email-domains, which is
+dedicated to the public domain under CC0 1.0.
+
 The following notice is preserved for material from earlier MIT-licensed
 versions of Fair Match. It does not offer the current project as a whole
 under the MIT license.

@@ -58,7 +58,7 @@ DATABASE_URL=postgres:///fm_test db/test/run.sh
 DB가 막는 규칙은 테스트 파일에서 볼 수 있습니다. 아래는 시각이나 다른 테이블을 봐야 해서 서버가 확인합니다.
 
 - 가입할 때 모집하는 나이(시즌 1은 만 20~39세)인지, `banned_identities`에 같은 번호가 있는지
-- 참가를 확정할 때 알림 메일, 필수 동의(`terms`, `privacy`, `adult`), 프로필, 사진 3장 이상, 연락처가 있는지
+- 참가를 확정할 때 회사 메일, 필수 동의(`terms`, `privacy`, `adult`), 프로필, 사진 3장 이상, 연락처가 있는지
 - 마감 시각과 단계. `match_runs.published_at` 전에는 결과를 내보내지 않기
 - `entries.survey`의 문항 키와 값, 민감 문항의 동의 여부
 - 순위가 1부터 빈틈없이 이어지는지, `candidates_k` 이하인지

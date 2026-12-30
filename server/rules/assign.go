@@ -36,7 +36,7 @@ type Entrant struct {
 	Gender    Gender
 	BirthYear int
 	PhoneHMAC []byte
-	// CompanyDomain 은 알림 메일의 회사 도메인이다(CompanyDomain 함수). 없거나 누구나 쓰는 도메인이면 "".
+	// CompanyDomain 은 회사 메일의 도메인이다(CompanyDomain 함수). 메일이 없으면 "".
 	CompanyDomain string
 
 	AgeMin, AgeMax *int // 원하는 상대 출생 연도(양 끝 포함). nil 은 그쪽 제한 없음
