@@ -37,8 +37,8 @@ describe('홈 버튼이 갈 곳', () => {
     expect(homeActionPath({ kind: 'join', recruitEndsAt: '' })).toBe(paths.consent)
     expect(homeActionPath({ kind: 'onboarding', next: 'survey', recruitEndsAt: '' }, 3)).toBe('/join/survey/3')
     expect(homeActionPath({ kind: 'onboarding', next: 'extras', recruitEndsAt: '' })).toBe(paths.exclude)
-    expect(homeActionPath({ kind: 'browse', deadline: '', candidates: 8, viewed: 0, interestSent: false })).toBe(paths.candidates)
-    expect(homeActionPath({ kind: 'rank', deadline: '', candidates: 8, submitted: false, count: 0 })).toBe(paths.ranking)
+    expect(homeActionPath({ kind: 'browse', deadline: '', candidates: 7, viewed: 0, interestSent: false })).toBe(paths.candidates)
+    expect(homeActionPath({ kind: 'rank', deadline: '', candidates: 7, submitted: false, count: 0 })).toBe(paths.ranking)
     expect(homeActionPath({ kind: 'result' })).toBe(paths.match)
   })
   it('기다리는 상태에는 버튼이 없다', () => {

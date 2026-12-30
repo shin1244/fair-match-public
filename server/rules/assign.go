@@ -210,7 +210,7 @@ type PairOrder struct {
 	WomanOrder int // 여성 화면에서 이 남성의 순서(1부터)
 }
 
-// DisplayOrders 는 후보 목록을 사람마다 무작위 순서로 섞는다(S08 후보 8명의 순서).
+// DisplayOrders 는 후보 목록을 사람마다 무작위 순서로 섞는다(S08 후보 7명의 순서).
 // 결과는 pairs 와 같은 순서, 같은 길이다.
 //
 //   - 한 사람의 후보가 n 명이면 그 사람 쪽 순서는 1..n 을 한 번씩 쓴다.

@@ -600,7 +600,7 @@ export function PhotosScreen(p: {
         <Stack gap={12}>
           <Title>{'사진을\n골라 주세요'}</Title>
           <Lead>
-            얼굴이 나온 사진 {p.min}~{p.max}장. 후보 8명에게만 보여요.
+            얼굴이 나온 사진 {p.min}~{p.max}장. 후보 7명에게만 보여요.
             {p.photos.length > 1 && ' 길게 눌러 끌면 순서가 바뀌어요.'}
           </Lead>
         </Stack>
