@@ -478,7 +478,7 @@ func TestSeasonAndInvite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.ID != id || s.Phase != "recruiting" || s.CandidatesK != 8 || len(s.RecruitArea.Zones) != 3 ||
+	if s.ID != id || s.Phase != "recruiting" || s.CandidatesK != 7 || len(s.RecruitArea.Zones) != 3 ||
 		!s.Schedule.RecruitEndsAt.Equal(e.now.Add(7*24*time.Hour)) || !s.Schedule.AcceptEndsAt.Equal(e.now.Add(16*24*time.Hour)) ||
 		s.Stats.Participants != 2 || s.Stats.Women != 1 || s.Stats.Men != 1 || *s.Stats.ExpectedMatchPct != 62.5 {
 		t.Fatalf("%+v", s)

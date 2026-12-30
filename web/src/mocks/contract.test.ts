@@ -214,7 +214,7 @@ describe('목 서버가 명세대로 답한다', () => {
   it('후보 둘러보기와 관심', async () => {
     start('browsing')
     const entry = await call('get', '/seasons/{season_id}/entry', { season_id: S })
-    expect(entry.body.progress.candidates).toBe(8)
+    expect(entry.body.progress.candidates).toBe(7)
     const list = await call('get', '/seasons/{season_id}/candidates', { season_id: S })
     expect(list.body.candidates.every((c: { interest_to_me: unknown }) => c.interest_to_me === null)).toBe(true)
     const { user_id: id, height_cm, body_type } = list.body.candidates[3]

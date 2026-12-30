@@ -142,14 +142,14 @@ describe('homeState: 참가 확정', () => {
     expect(homeState(makeSeason('ranking'), e, RANKING)).toEqual({
       kind: 'rank',
       deadline: SCHEDULE.rank_ends_at,
-      candidates: 8,
+      candidates: 7,
       submitted: true,
       count: 5,
     })
   })
 
   it('순위 마감 뒤에는 모두 발표를 기다린다', () => {
-    const e = makeEntry({ progress: makeProgress({ ranking_submitted: true, ranking_count: 8 }) })
+    const e = makeEntry({ progress: makeProgress({ ranking_submitted: true, ranking_count: 7 }) })
     expect(homeState(makeSeason('ranking'), e, AFTER_RANK_END)).toEqual({
       kind: 'waiting_announce',
       announceAt: SCHEDULE.announce_at,

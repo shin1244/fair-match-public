@@ -18,7 +18,7 @@ const season: Season = {
   id: 1,
   name: 'SEASON 01',
   phase: 'browsing',
-  candidates_k: 8,
+  candidates_k: 7,
   recruit_area: RECRUIT_AREA,
   schedule: {
     recruit_ends_at: '2026-12-27T21:00:00+09:00',
@@ -35,7 +35,7 @@ const kst = (s: string) => new Date(`${s}+09:00`)
 
 describe('홈 날짜', () => {
   it('둘러보기면 관심 마감까지 D-n', () => {
-    const d = homeDates(season, { kind: 'browse', deadline: season.schedule.interest_ends_at, candidates: 8, viewed: 0, interestSent: false }, kst('2026-12-28T10:00:00'))
+    const d = homeDates(season, { kind: 'browse', deadline: season.schedule.interest_ends_at, candidates: 7, viewed: 0, interestSent: false }, kst('2026-12-28T10:00:00'))
     expect(d.dday).toBe('D-2')
     expect(d.interestEnds).toBe('12월 30일 (수) 오후 9시')
     expect(d.announce).toBe('1월 3일 (일) 오후 8시')
@@ -101,9 +101,9 @@ describe('candidatesNote', () => {
   it('둘러보기: 본 사람 수와 관심 마감', () => {
     expect(candidatesNote('browsing', 3, false, 'D-2')).toBe('세 명을 봤어요 · 관심 마감 D-2')
     expect(candidatesNote('browsing', 0, false, 'D-day')).toBe('아직 아무도 보지 않았어요 · 관심 마감 D-day')
-    expect(candidatesNote('browsing', 8, true, 'D-1')).toBe('여덟 명을 봤어요 · 관심 보냄 · 관심 마감 D-1')
+    expect(candidatesNote('browsing', 7, true, 'D-1')).toBe('일곱 명을 봤어요 · 관심 보냄 · 관심 마감 D-1')
   })
   it('순위 단계: 순위 마감만', () => {
-    expect(candidatesNote('ranking', 8, true, 'D-2')).toBe('순위 마감 D-2')
+    expect(candidatesNote('ranking', 7, true, 'D-2')).toBe('순위 마감 D-2')
   })
 })

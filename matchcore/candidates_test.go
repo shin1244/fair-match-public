@@ -55,27 +55,27 @@ func TestAssignCandidates_모두가능하면전원이k명을받는다(t *testing
 }
 
 func TestAssignCandidates_성비가다르면많은쪽에고르게나눈다(t *testing.T) {
-	// 남 10, 여 8, k = 8. 여성 쪽 자리는 64개뿐이다.
-	// 남성 10명이 64개를 가장 고르게 나누면 6명이 6개, 4명이 7개다.
+	// 남 10, 여 8, k = 7. 여성 쪽 자리는 56개뿐이다.
+	// 남성 10명이 56개를 가장 고르게 나누면 4명이 5개, 6명이 6개다.
 	eligible := completePairs(10, 8)
 	for seed := uint64(0); seed < 5; seed++ {
-		got, err := AssignCandidates(eligible, 8, seed)
+		got, err := AssignCandidates(eligible, 7, seed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		checkAssignment(t, eligible, got, 8)
-		if len(got) != 64 {
-			t.Errorf("seed %d: 쌍이 %d개입니다. 64개여야 합니다", seed, len(got))
+		checkAssignment(t, eligible, got, 7)
+		if len(got) != 56 {
+			t.Errorf("seed %d: 쌍이 %d개입니다. 56개여야 합니다", seed, len(got))
 		}
 		for id, n := range degrees(got) {
 			switch id[0] {
 			case 'w':
-				if n != 8 {
-					t.Errorf("seed %d: %s 의 후보가 %d명입니다. 8명이어야 합니다", seed, id, n)
+				if n != 7 {
+					t.Errorf("seed %d: %s 의 후보가 %d명입니다. 7명이어야 합니다", seed, id, n)
 				}
 			case 'm':
-				if n != 6 && n != 7 {
-					t.Errorf("seed %d: %s 의 후보가 %d명입니다. 6명 또는 7명이어야 합니다", seed, id, n)
+				if n != 5 && n != 6 {
+					t.Errorf("seed %d: %s 의 후보가 %d명입니다. 5명 또는 6명이어야 합니다", seed, id, n)
 				}
 			}
 		}
@@ -168,7 +168,7 @@ func TestAssignCandidates_seed가배정을바꾼다(t *testing.T) {
 }
 
 func TestAssignCandidates_빈입력(t *testing.T) {
-	got, err := AssignCandidates(nil, 8, 1)
+	got, err := AssignCandidates(nil, DefaultCandidates, 1)
 	if err != nil || len(got) != 0 {
 		t.Errorf("got %v, %v; 빈 결과와 nil 오류여야 합니다", got, err)
 	}

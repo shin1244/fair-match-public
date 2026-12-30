@@ -28,7 +28,7 @@ func main() {
 			if err != nil {
 				log.Fatal(err)
 			}
-			for _, k := range []int{6, mc.DefaultCandidates, 10} {
+			for _, k := range []int{6, mc.DefaultCandidates, 8, 10} {
 				if err := simulate(n, s, k, eligible, prefs); err != nil {
 					log.Fatal(err)
 				}

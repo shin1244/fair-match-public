@@ -97,7 +97,7 @@ CREATE TABLE seasons (
     name                text NOT NULL UNIQUE,
     phase               text NOT NULL DEFAULT 'draft'
                         CHECK (phase IN ('draft', 'recruiting', 'browsing', 'ranking', 'announced', 'closed')),
-    candidates_k        smallint NOT NULL DEFAULT 8 CHECK (candidates_k BETWEEN 1 AND 20),
+    candidates_k        smallint NOT NULL DEFAULT 7 CHECK (candidates_k BETWEEN 1 AND 20),
     survey_version      text NOT NULL CHECK (char_length(survey_version) BETWEEN 1 AND 32),  -- 문항은 Go 코드에 있다
     -- 운영자가 직접 보내는 가입 링크의 코드. 헷갈리는 글자(I, O, 0, 1)는 쓰지 않는다.
     invite_code         text UNIQUE CHECK (invite_code ~ '^[A-HJ-NP-Z2-9]{10}$'),

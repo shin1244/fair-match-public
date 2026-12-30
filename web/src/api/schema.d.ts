@@ -564,7 +564,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 후보 8명 (S08, S08c, S08d, S10)
+         * 후보 7명 (S08, S08c, S08d, S10)
          * @description 후보 배정 뒤부터 볼 수 있습니다. 순서는 사람마다 무작위로 정해 둔 순서(display_order)입니다.
          *     후보가 없으면 빈 목록을 돌려줍니다(상호 호감으로 확정된 사람도 같음).
          *     `interest_to_me` 는 관심 마감 전에는 null 이고, 마감 뒤에는 나에게 관심을 보낸 후보만 true 입니다.
@@ -638,7 +638,7 @@ export interface paths {
         get: operations["getInterest"];
         /**
          * 관심 보내기 또는 바꾸기 (S08c)
-         * @description 후보 8명 중 한 명에게만, 관심 마감 전까지 보내거나 바꿀 수 있습니다. 메시지는 붙이지 않습니다.
+         * @description 후보 7명 중 한 명에게만, 관심 마감 전까지 보내거나 바꿀 수 있습니다. 메시지는 붙이지 않습니다.
          *     받은 사람에게는 관심 마감 시각에 한꺼번에 공개합니다. 보낸 사람에게는 상대의 반응을 알리지 않습니다.
          */
         put: operations["putInterest"];
@@ -937,7 +937,7 @@ export interface components {
             phase: components["schemas"]["Phase"];
             /**
              * @description 한 사람에게 배정하는 후보 수
-             * @example 8
+             * @example 7
              */
             candidates_k: number;
             recruit_area: components["schemas"]["RecruitArea"];
@@ -1161,7 +1161,7 @@ export interface components {
             progress: components["schemas"]["EntryProgress"] | null;
         };
         EntryProgress: {
-            /** @description 후보 수(범위가 좁으면 8명보다 적을 수 있음) */
+            /** @description 후보 수(범위가 좁으면 7명보다 적을 수 있음) */
             candidates: number;
             /** @description 프로필을 본 후보 수 */
             viewed: number;

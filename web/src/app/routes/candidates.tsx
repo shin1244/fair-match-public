@@ -1,4 +1,4 @@
-// 후보와 순위 화면 연결: S08/S08d 후보 여덟 명, S08c 관심 보내기, S09 후보 프로필, S10 순위 정하기.
+// 후보와 순위 화면 연결: S08/S08d 후보 일곱 명, S08c 관심 보내기, S09 후보 프로필, S10 순위 정하기.
 import { useCallback, useEffect, useState } from 'react'
 import { redirect, useBlocker, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import type { CandidateSummary, RankedCandidate } from '../../api/types'
@@ -19,7 +19,7 @@ async function loadCandidates() {
   return { season, list: { ...list, candidates: [...list.candidates].sort((a, b) => a.display_order - b.display_order) } }
 }
 
-// ─── S08 / S08d 후보 여덟 명 ─────────────────────────────
+// ─── S08 / S08d 후보 일곱 명 ─────────────────────────────
 
 export async function candidatesLoader() {
   const { season, list } = await loadCandidates()

@@ -622,10 +622,10 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
   {
     group: '홈',
     items: [
-      { id: 'S06', name: '홈 (둘러보기)', path: paths.home, render: () => <Home state={{ kind: 'browse', deadline: '', candidates: 8, viewed: 3, interestSent: false }} /> },
+      { id: 'S06', name: '홈 (둘러보기)', path: paths.home, render: () => <Home state={{ kind: 'browse', deadline: '', candidates: 7, viewed: 3, interestSent: false }} /> },
       { id: 'home-recruiting', name: '홈 (모집 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'recruiting', recruitEndsAt: '' }} /> },
       { id: 'home-preparing', name: '홈 (모집 마감 뒤 준비 중)', path: paths.home, added: true, render: () => <Home state={{ kind: 'preparing', after: 'recruit' }} /> },
-      { id: 'home-rank', name: '홈 (순위 정하기)', path: paths.home, added: true, render: () => <Home state={{ kind: 'rank', deadline: '', candidates: 8, submitted: false, count: 0 }} /> },
+      { id: 'home-rank', name: '홈 (순위 정하기)', path: paths.home, added: true, render: () => <Home state={{ kind: 'rank', deadline: '', candidates: 7, submitted: false, count: 0 }} /> },
       { id: 'home-waiting', name: '홈 (발표를 기다려 주세요)', path: paths.home, added: true, render: () => <Home state={{ kind: 'waiting_announce', announceAt: '' }} /> },
       { id: 'home-result', name: '홈 (발표 뒤)', path: paths.home, added: true, render: () => <Home state={{ kind: 'result' }} /> },
       { id: 'home-out', name: '홈 (추첨에서 빠짐)', path: paths.home, added: true, render: () => <Home state={{ kind: 'out', reason: 'waitlisted' }} /> },
@@ -636,10 +636,10 @@ const ENTRIES: { group: string; items: Entry[] }[] = [
   {
     group: '후보와 순위',
     items: [
-      { id: 'S08', name: '후보 여덟 명', path: paths.candidates, render: () => <S08 revealed={false} /> },
+      { id: 'S08', name: '후보 일곱 명', path: paths.candidates, render: () => <S08 revealed={false} /> },
       { id: 'S08b', name: '규칙 (시트)', path: `${paths.candidates}?sheet=rules`, render: () => <S08b /> },
       { id: 'S08c', name: '관심 보내기', path: paths.interest, render: () => <S08c /> },
-      { id: 'S08d', name: '후보 여덟 명 (관심 공개 뒤)', path: paths.candidates, render: () => <S08 revealed /> },
+      { id: 'S08d', name: '후보 일곱 명 (관심 공개 뒤)', path: paths.candidates, render: () => <S08 revealed /> },
       { id: 'S09', name: '후보 프로필', path: paths.candidate(':id'), render: () => <S09 /> },
       { id: 'S10', name: '순위 정하기', path: paths.ranking, render: () => <S10 /> },
     ],

@@ -33,7 +33,7 @@ const countWord = (n: number) => (n >= 0 && n <= 8 ? `${KOREAN_COUNT[n]} 명` : 
 /** 사진 자리 색 번호. 같은 사람은 어느 화면에서나 같은 색이 되도록 화면 순서를 씁니다. */
 const toneOf = (c: Pick<CandidateSummary, 'display_order'>) => c.display_order - 1
 
-// ─── S08 / S08d 후보 여덟 명 ─────────────────────────────
+// ─── S08 / S08d 후보 일곱 명 ─────────────────────────────
 
 export function CandidatesScreen(p: {
   candidates: CandidateSummary[]
