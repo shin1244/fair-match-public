@@ -28,6 +28,25 @@
 - **`FM_HMAC_KEY`는 바꾸거나 잃어버리면 안 됩니다.** 번호 원문이 없어서, 키가 바뀌면 이미 가입한 사람과 이용을 제한한 번호를 찾을 수 없습니다. DB 백업과 따로 보관하세요.
 - 서버를 실행하는 서비스 계정에 [Firebase Authentication 관리자](https://firebase.google.com/docs/projects/iam/roles-predefined-product)(`roles/firebaseauth.admin`) 역할이 있어야 합니다. 세션을 만들고 탈퇴한 번호를 지울 때 씁니다.
 
+## Cloud SQL 연결
+
+[`deploy/cloudsql.sh`](../deploy/cloudsql.sh)가 Cloud SQL을 만들고 Cloud Run에 연결합니다. 프로젝트 소유자로 로그인한 [Cloud Shell](https://shell.cloud.google.com/)에서 실행하세요.
+
+```sh
+git clone https://github.com/shin1244/fair-match-public && cd fair-match-public
+deploy/cloudsql.sh create   # DB, 비밀값, 권한. 여기서부터 DB 요금이 나옵니다
+deploy/cloudsql.sh connect  # 서비스에 연결
+```
+
+- `connect`를 해도 `seasons`에 열린 시즌이 없으면 화면은 모집 전 그대로입니다. 되돌릴 때는 `deploy/cloudsql.sh disconnect`를 씁니다.
+- 비밀값 세 개는 Secret Manager에만 있습니다. `fm-hmac-key`는 따로 한 번 더 보관하세요. 이것을 잃으면 가입한 사람을 찾을 수 없습니다.
+- 서버가 쓰는 `fm_app` 계정은 행을 읽고 쓰기만 하고, 표를 바꾸거나 지울 수 없습니다. 스키마를 바꿀 때는 `deploy/cloudsql.sh psql`로 접속합니다.
+- 기본 사양 `db-f1-micro`는 Google이 [실제 운영에는 쓰지 말라고 하는](https://docs.cloud.google.com/sql/docs/postgres/instance-settings) 시험용이고 가동률 보장이 없습니다. 모집을 열기 전에 올리세요. 바꾸는 동안 1분 안쪽으로 멈춥니다.
+
+```sh
+gcloud sql instances patch fair-match --tier=db-custom-1-3840
+```
+
 ## 로그인이 이어지는 방식
 
 1. 웹이 Firebase에서 받은 ID 토큰을 보냅니다. 서버는 서명, 프로젝트, 만료와 함께 휴대폰으로 인증했는지, 인증한 지 5분이 지나지 않았는지 확인합니다.
