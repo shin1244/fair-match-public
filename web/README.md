@@ -41,6 +41,18 @@ npm run build
 
 `npm run build`는 타입 검사 후 정적 파일을 만듭니다. 개발용 모의 API와 화면 모음은 빌드에서 빠지므로 완성된 화면 흐름은 개발 서버에서 체험하세요. 배포용 빌드는 [API 명세](../api/README.md)를 구현한 서버가 필요합니다.
 
+## 연구 TIP
+
+화면 아래에 빈 자리가 남으면 [논문 목록](../docs/research.md)에서 고른 연구 한 가지를 짧게 보여 줍니다. 내용은 [tips.json](src/content/tips.json) 한 파일에 있고, [TIP 모음](http://localhost:5173/dev/tips)에서 한꺼번에 볼 수 있습니다.
+
+| 칸 | 넣을 값 |
+| --- | --- |
+| `text` | 75자까지. 논문에서 확인한 것만 적습니다 |
+| `source` | 화면에 보일 이름과 주소. `url`과 `checked`는 논문 목록의 주소, 확인 수준과 같아야 합니다. 미확인 논문은 넣지 않습니다 |
+| `places` | 보여 줄 자리. 이름은 [tips.ts](src/logic/tips.ts)의 `TIP_PLACES`에 있습니다. 한 자리에 여러 개를 넣으면 날마다 하나씩 바뀝니다 |
+
+설문이나 후보, 순위, 수락 화면에는 TIP을 넣지 않습니다. 사람을 고르는 행동에 대한 연구는 매칭이 모두 끝난 뒤의 자리인 `after`에만 넣습니다. 참가자의 선택과 시즌 연구 결과에 영향을 줄 수 있기 때문입니다.
+
 ## 휴대폰 인증
 
 가입과 로그인은 Firebase Authentication의 휴대폰 인증을 씁니다. Firebase를 부르는 코드는 [phoneAuth.ts](src/app/phoneAuth.ts) 한 파일에 있고, 화면은 확인을 마친 ID 토큰만 [API](../api/README.md#가입과-로그인)로 보냅니다.

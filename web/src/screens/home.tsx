@@ -1,4 +1,5 @@
 // 홈과 하단 탭 화면(S06, S06b, S07, S15). 보여 주기만 하고, 값과 할 일은 props 로 받습니다.
+import type { Tip } from '../logic/tips'
 import type { HomeState, PhotoRef } from './types'
 import { SourceLink } from './SourceLink'
 import {
@@ -16,6 +17,7 @@ import {
   Stack,
   TabBar,
   Timeline,
+  TipBox,
   Title,
   type Tab,
   type TimelineItem,
@@ -124,6 +126,8 @@ export function HomeScreen(p: {
   onPhotoResult?: () => void
   /** 시즌 피드백 설문(S16). 짝을 찾지 못한 사람도 답합니다. 답할 수 있을 때만 */
   onFeedback?: () => void
+  /** 세로가 긴 화면에서만 보입니다 */
+  tip?: Tip | null
   onTab: (t: Tab) => void
 }) {
   const c = homeCopy(p.state, p.dates)
@@ -152,6 +156,7 @@ export function HomeScreen(p: {
             {c.action && <Button onClick={p.onAction}>{c.action}</Button>}
           </Stack>
         </section>
+        {p.tip && <TipBox tip={p.tip} className={x.homeTip} />}
         <div style={{ padding: '0 8px' }}>
           {p.onPhotoResult && <ListRow label="가장 많이 고른 내 사진" onClick={p.onPhotoResult} plain />}
           {p.onFeedback && <ListRow label="이번 시즌 이야기 들려주기" onClick={p.onFeedback} plain />}

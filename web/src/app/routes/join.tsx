@@ -6,6 +6,7 @@ import { checkArea } from '../../logic/area'
 import { resumePath } from '../../logic/flow'
 import { AGE_OUT_OF_RANGE, canRecruit, parseBirthDigits } from '../../logic/signup'
 import { formatSeoul } from '../../logic/time'
+import { tipFor } from '../../logic/tips'
 import { normalizePhone } from '../../logic/validate'
 import { MessageScreen } from '../../screens/message'
 import { AreaScreen, PhoneScreen, SignUpInfoScreen, StartScreen, type AreaState } from '../../screens/onboarding'
@@ -77,6 +78,7 @@ export function AreaRoute() {
       onCheck={() => void check()}
       // 데모에서는 어디서나 가입 화면을 볼 수 있게 위치 확인을 건너뛸 수 있습니다.
       secondary={DEMO ? { label: '데모: 위치 확인 건너뛰기', onClick: pass } : undefined}
+      tip={tipFor('area', new Date())}
       onBack={() => back(paths.start)}
     />
   )
@@ -234,6 +236,7 @@ export function PhoneRoute({ mode }: { mode: 'signup' | 'login' }) {
       error={error}
       busy={busy}
       wait={wait}
+      tip={tipFor('phone', new Date())}
       onPhone={(v) => {
         setPhone(v)
         setError(null)

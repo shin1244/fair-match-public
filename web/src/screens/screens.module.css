@@ -398,6 +398,17 @@
   background: var(--color-surface);
 }
 
+/* 홈은 카드가 남는 높이를 모두 쓰므로, 카드를 줄여도 다 들어가는 긴 화면에서만 보여 줍니다. */
+.homeTip {
+  display: none;
+}
+
+@media (min-height: 836px) {
+  .homeTip {
+    display: flex;
+  }
+}
+
 .homeCard .lead {
   color: var(--color-text-sub-on-tint);
 }

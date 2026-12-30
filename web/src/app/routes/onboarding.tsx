@@ -10,6 +10,7 @@ import { canRemovePhoto, MAX_PHOTOS, MIN_PHOTOS } from '../../logic/photos'
 import { isEmail } from '../../logic/signup'
 import { canSubmit, chooseValue, setHidden, setMustMatch, sortQuestions, toggleAccept } from '../../logic/survey'
 import { seoulYear } from '../../logic/time'
+import { tipFor } from '../../logic/tips'
 import { agesToBirthYears, AGE_MAX, AGE_MIN, birthYearsToAges, checkContact, checkProfile, maskPhone, normalizePhone, normalizeProfile } from '../../logic/validate'
 import {
   AgeScreen,
@@ -69,6 +70,7 @@ export function ConsentRoute() {
       consents={missing.map((d) => ({ kind: d.kind, title: d.title, required: d.required, checked: checked.includes(d.kind) }))}
       busy={busy}
       error={error}
+      tip={tipFor('consent', new Date())}
       onToggle={(kind) => setChecked((ks) => (ks.includes(kind) ? ks.filter((k) => k !== kind) : [...ks, kind]))}
       onView={(kind) => openDoc(missing.find((d) => d.kind === kind)!.url)}
       onNext={() => void start()}
@@ -105,6 +107,7 @@ export function AgeRoute() {
         youngest={ages.youngest}
         oldest={ages.oldest}
         birthYearsLabel={birthYearsLabel(range)}
+        tip={tipFor('age', new Date())}
         onChange={(youngest, oldest) => setAges({ youngest, oldest })}
         onNext={next}
         onBack={() => nav.back()}
@@ -258,6 +261,7 @@ export function PhotosRoute() {
         busy={busy}
         error={error}
         canRemove={canRemovePhoto(photos.length, data.entry.status === 'ready')}
+        tip={tipFor('photos', new Date())}
         onAdd={(f) => void add(f)}
         onReorder={reorder}
         onRemove={(id) => void remove(id)}

@@ -942,3 +942,62 @@ input:checked ~ .radioTitle {
   transform: translateX(-50%);
   word-break: keep-all;
 }
+
+/* ─── 연구 TIP ──────────────────────────────────────────── */
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+.tipHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tipSource {
+  position: relative;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-sub-on-tint);
+  text-underline-offset: 3px;
+}
+
+/* 글자는 작아도 누르는 자리는 44px */
+.tipSource::after {
+  content: '';
+  position: absolute;
+  inset: -13px -16px;
+}
+
+.tipText {
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 본문이 쓰고 남은 높이만큼만 커집니다. 앞의 간격을 되돌려서 빈 자리가 없으면 화면 높이가 그대로입니다. */
+.tipSlot {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--gap, 24px));
+  display: flex;
+  align-items: flex-end;
+  container-type: size;
+}
+
+.tipSlot > .tip {
+  display: none;
+  flex: 1;
+}
+
+/* 글이 세 줄인 TIP(116px)과 위 여백 28px 이 들어가는 높이. 너비 320px 에서 네 줄(137px)이 되어도 넘치지 않습니다. */
+@container (min-height: 144px) {
+  .tipSlot > .tip {
+    display: flex;
+  }
+}
