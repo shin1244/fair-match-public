@@ -3,4 +3,5 @@
 !go.mod
 !go.sum
 !cmd/api/*.go
-!server/apierr/*.go
+!matchcore/*.go
+!server/**/*.go

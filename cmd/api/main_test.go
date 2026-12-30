@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/shin1244/fair-match-public/server/config"
 )
 
 func TestStartup(t *testing.T) {
@@ -43,6 +45,13 @@ func TestStartup(t *testing.T) {
 				t.Fatalf("unexpected error response: %s", rec.Body)
 			}
 		})
+	}
+}
+
+// The deployed service has no configuration yet and must keep starting that way.
+func TestStartsWithoutConfiguration(t *testing.T) {
+	if _, members, err := config.Load(func(string) string { return "" }); members || err != nil {
+		t.Fatalf("members=%v err=%v", members, err)
 	}
 }
 
