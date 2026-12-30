@@ -935,7 +935,7 @@ export function ContactScreen(p: {
             error={p.emailError}
             onChange={(e) => p.onEmail(e.currentTarget.value)}
           />
-          <Fine>같은 회사 사람을 후보에서 뺄 때 쓰고, 단계가 바뀔 때만 이 주소로 알려 드려요. 상대에게는 보이지 않아요. 지메일, 네이버 같은 개인 메일은 쓸 수 없어요.</Fine>
+          <Fine>지메일, 네이버 같은 개인 메일은 쓸 수 없어요. 같은 회사 사람을 후보에서 뺄 때 쓰고, 단계가 바뀔 때만 이 주소로 알려 드려요. 상대에게는 보이지 않아요.</Fine>
         </Stack>
       </Body>
     </Screen>
