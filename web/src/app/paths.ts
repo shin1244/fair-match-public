@@ -23,6 +23,7 @@ export const paths = {
   ranking: '/ranking', // S10
   match: '/match', // S11, S12, S12b, S13 (상태에 따라)
   feedback: '/match/feedback', // S16
+  photoResult: '/photo-result', // S17
 } as const
 
 export type Sheet = 'rules' | 'schedule' | 'report' | 'reports' | 'profile' | 'confirm'

@@ -1,4 +1,4 @@
--- 0001_init: 시즌 1 운영 스키마(테이블 17개, 뷰 1개)
+-- 0001_init: 시즌 1 운영 스키마(테이블 17개, 뷰 2개)
 --
 -- 원칙
 --   * 시즌에 딸린 개인정보(설문 답, 제외·지목 목록, 후보, 순위, 매칭, 피드백)는
@@ -17,7 +17,7 @@ BEGIN;
 
 -- ─── 회원 정보 ────────────────────────────────────────────────────────────
 
--- 휴대폰 인증을 마치고 만 19세 이상인 것을 확인한 뒤에 만든다.
+-- 휴대폰 인증을 마치고 모집하는 나이(시즌 1은 만 20~39세)인 것을 확인한 뒤에 만든다.
 CREATE TABLE users (
     id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     -- Firebase Authentication 의 uid. 같은 번호의 uid 가 바뀌면 phone_hmac 으로 찾아 고친다.
@@ -28,7 +28,7 @@ CREATE TABLE users (
     -- area 는 가입 때 현재 위치를 확인한 사람, invite 는 운영자가 보낸 링크로 온 사람
     route                text NOT NULL CHECK (route IN ('area', 'invite')),
     -- 성별과 생년월일은 본인이 적는다. 휴대폰 인증으로는 확인되지 않는다.
-    -- 생년월일은 만 19세 이상인지 보는 데만 쓰고 출생 연도만 남긴다.
+    -- 생년월일은 모집하는 나이인지 보는 데만 쓰고 출생 연도만 남긴다.
     gender               text NOT NULL CHECK (gender IN ('male', 'female')),
     birth_year           smallint NOT NULL CHECK (birth_year BETWEEN 1900 AND 2100),
     status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
@@ -220,6 +220,10 @@ CREATE TABLE candidate_pairs (
     woman_interest   boolean NOT NULL DEFAULT false,
     man_rank         smallint CHECK (man_rank BETWEEN 1 AND 20),  -- 남성이 매긴 순위. NULL 은 넣지 않음
     woman_rank       smallint CHECK (woman_rank BETWEEN 1 AND 20),
+    -- 순위에 넣으면서 고른, 상대의 가장 괜찮은 사진. 순위를 낼 때 꼭 고른다(서버가 확인한다).
+    -- 상대가 그 사진을 지우면 순위는 남고 표만 NULL 이 된다. 누가 골랐는지는 상대에게 알리지 않는다.
+    man_photo_pick   uuid REFERENCES photos (id) ON DELETE SET NULL,  -- 남성이 고른 이 여성의 사진
+    woman_photo_pick uuid REFERENCES photos (id) ON DELETE SET NULL,
 
     PRIMARY KEY (season_id, man_id, woman_id),
     FOREIGN KEY (season_id, man_id, man_gender)
@@ -231,24 +235,38 @@ CREATE TABLE candidate_pairs (
     UNIQUE (season_id, woman_id, woman_order),
     -- 순위를 맞바꿀 수 있게 커밋할 때 검사한다. NULL 끼리는 겹치는 것으로 보지 않는다.
     CONSTRAINT candidate_pairs_man_rank   UNIQUE (season_id, man_id, man_rank)     DEFERRABLE INITIALLY DEFERRED,
-    CONSTRAINT candidate_pairs_woman_rank UNIQUE (season_id, woman_id, woman_rank) DEFERRABLE INITIALLY DEFERRED
+    CONSTRAINT candidate_pairs_woman_rank UNIQUE (season_id, woman_id, woman_rank) DEFERRABLE INITIALLY DEFERRED,
+    CHECK (man_photo_pick   IS NULL OR man_rank   IS NOT NULL),
+    CHECK (woman_photo_pick IS NULL OR woman_rank IS NOT NULL)
 );
 -- 특별 관심은 한 사람이 한 명에게만 보낸다.
 CREATE UNIQUE INDEX candidate_pairs_one_interest_man   ON candidate_pairs (season_id, man_id)   WHERE man_interest;
 CREATE UNIQUE INDEX candidate_pairs_one_interest_woman ON candidate_pairs (season_id, woman_id) WHERE woman_interest;
 
--- 보는 사람 기준으로 펼친 뷰. 상대가 매긴 순위는 넣지 않는다.
+-- 보는 사람 기준으로 펼친 뷰. 상대가 매긴 순위와 상대가 고른 내 사진은 넣지 않는다.
 -- interest_to_me 는 관심 마감 전에 내보내면 안 된다(서버가 시각을 확인한다).
 CREATE VIEW candidate_views AS
     SELECT season_id, man_id AS viewer_id, woman_id AS candidate_id,
            man_order AS display_order, man_viewed_at AS viewed_at,
-           man_interest AS my_interest, man_rank AS my_rank, woman_interest AS interest_to_me
+           man_interest AS my_interest, man_rank AS my_rank, man_photo_pick AS my_photo_pick,
+           woman_interest AS interest_to_me
       FROM candidate_pairs
     UNION ALL
     SELECT season_id, woman_id, man_id,
            woman_order, woman_viewed_at,
-           woman_interest, woman_rank, man_interest
+           woman_interest, woman_rank, woman_photo_pick,
+           man_interest
       FROM candidate_pairs;
+
+-- 내 사진마다 받은 표. 누가 골랐는지는 넣지 않는다. 표 수도 나를 순위에 넣은 사람 수를 짐작하게
+-- 하므로 그대로 내보내지 않고, 서버가 rules.TopPhotos 로 가장 많은 사진만 고른다.
+CREATE VIEW photo_votes AS
+    SELECT v.season_id, p.user_id, p.id AS photo_id, count(*) AS votes
+      FROM (SELECT season_id, woman_id AS owner_id, man_photo_pick AS photo_id FROM candidate_pairs
+            UNION ALL
+            SELECT season_id, man_id, woman_photo_pick FROM candidate_pairs) v
+      JOIN photos p ON p.id = v.photo_id AND p.user_id = v.owner_id AND p.status = 'ready'
+     GROUP BY v.season_id, p.user_id, p.id;
 
 -- mutual 은 사전 지목으로 먼저 확정된 쌍이다. 수락 단계가 없고 발표 때 연락처를 연다.
 -- ranked 는 순위로 맺어진 쌍이고 양쪽이 수락해야 연다.
@@ -305,13 +323,14 @@ CREATE TABLE feedback (
 
 -- 단계 알림 메일의 발송 기록. 모집 마감 알림(recruit_closed)은 후보 수와 관계없이 모두에게
 -- 보낸다. 사전 지목으로 확정된 사람이 알림의 유무로 결과를 짐작하지 못하게 하기 위해서다.
+-- 사진 결과 알림(photo_result)도 표가 모였는지와 관계없이 참가자 모두에게 보낸다.
 -- 보낸 뒤 기록에 실패하면 다시 보낼 수 있으므로, id 를 메일 서비스의 중복 방지 키로 쓴다.
 CREATE TABLE notifications (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id        uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     season_id      int  NOT NULL REFERENCES seasons (id) ON DELETE CASCADE,
     kind           text NOT NULL
-                   CHECK (kind IN ('recruit_closed', 'interest_revealed', 'results', 'feedback')),
+                   CHECK (kind IN ('recruit_closed', 'interest_revealed', 'results', 'feedback', 'photo_result')),
     round          smallint NOT NULL DEFAULT 0 CHECK (round >= 0),
     -- pending 은 보내기 전이거나 다시 보낼 것, failed 는 더 보내지 않기로 한 것
     status         text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),

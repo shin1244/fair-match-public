@@ -7,33 +7,49 @@ import (
 	"github.com/shin1244/fair-match-public/server/rules"
 )
 
-func TestIsAdult(t *testing.T) {
+func TestAgeOn(t *testing.T) {
 	kst := func(y int, m time.Month, d, h int) time.Time { return time.Date(y, m, d, h, 0, 0, 0, rules.Seoul) }
-	birth := time.Date(2007, 12, 14, 0, 0, 0, 0, time.UTC)
+	birth := time.Date(2006, 12, 14, 0, 0, 0, 0, time.UTC)
+	leap := time.Date(2008, 2, 29, 0, 0, 0, 0, time.UTC)
 	cases := []struct {
-		name string
-		now  time.Time
-		want bool
+		name  string
+		birth time.Time
+		now   time.Time
+		want  int
 	}{
-		{"생일 전날 밤", kst(2026, 12, 13, 23), false},
-		{"생일 당일 0시", kst(2026, 12, 14, 0), true},
+		{"생일 전날 밤", birth, kst(2026, 12, 13, 23), 19},
+		{"생일 당일 0시", birth, kst(2026, 12, 14, 0), 20},
 		// UTC 로는 13일 15시지만 한국은 14일 0시다.
-		{"UTC 로 보면 전날", time.Date(2026, 12, 13, 15, 0, 0, 0, time.UTC), true},
-		{"한 해 뒤", kst(2027, 1, 1, 0), true},
-		{"그해 1월 1일(연 나이로는 19)", kst(2026, 1, 1, 12), false},
+		{"UTC 로 보면 전날", birth, time.Date(2026, 12, 13, 15, 0, 0, 0, time.UTC), 20},
+		{"해가 바뀐 뒤", birth, kst(2027, 1, 1, 0), 20},
+		{"그해 1월 1일(연 나이로는 20)", birth, kst(2026, 1, 1, 12), 19},
+		{"2월 29일생의 평년 2월 28일", leap, kst(2027, 2, 28, 12), 18},
+		{"2월 29일생의 평년 3월 1일", leap, kst(2027, 3, 1, 0), 19},
 	}
 	for _, c := range cases {
-		if got := rules.IsAdult(birth, c.now); got != c.want {
-			t.Errorf("%s: %v, 기대 %v", c.name, got, c.want)
+		if got := rules.AgeOn(c.birth, c.now); got != c.want {
+			t.Errorf("%s: 만 %d세, 기대 만 %d세", c.name, got, c.want)
 		}
 	}
+}
 
-	leap := time.Date(2008, 2, 29, 0, 0, 0, 0, time.UTC)
-	if rules.IsAdult(leap, kst(2027, 2, 28, 12)) {
-		t.Error("2월 29일생은 평년 2월 28일에는 아직 아닙니다")
+func TestCanRecruit(t *testing.T) {
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, rules.Seoul)
+	cases := map[string]bool{
+		"2006-12-30": false, // 내일 만 20세
+		"2006-12-29": true,  // 오늘 만 20세
+		"1996-04-12": true,
+		"1986-12-30": true,  // 만 39세의 마지막 날
+		"1986-12-29": false, // 오늘 만 40세
 	}
-	if !rules.IsAdult(leap, kst(2027, 3, 1, 0)) {
-		t.Error("2월 29일생은 평년 3월 1일부터입니다")
+	for in, want := range cases {
+		birth, err := time.Parse(time.DateOnly, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := rules.CanRecruit(birth, now); got != want {
+			t.Errorf("%s: %v, 기대 %v", in, got, want)
+		}
 	}
 }
 

@@ -18,10 +18,11 @@ npm run dev
 | --- | --- |
 | [시작](http://localhost:5173/?scenario=visitor) | 가입 전 첫 화면과 참가 신청 |
 | [후보 목록](http://localhost:5173/candidates?scenario=browsing) | 후보 카드, 프로필과 관심 보내기 |
-| [순위 제출](http://localhost:5173/ranking?scenario=ranking) | 카드 선택과 순위 정하기 |
+| [순위 제출](http://localhost:5173/ranking?scenario=ranking) | 카드 선택, 사진 고르기와 순위 정하기 |
 | [결과 발표](http://localhost:5173/match?scenario=respond) | 수락과 거절 |
 | [상호 수락](http://localhost:5173/match?scenario=connected) | 연락처와 첫 대화 주제 |
 | [사전 지목](http://localhost:5173/match?scenario=mutual) | 서로 지목해 발표와 함께 연락처가 열리는 경우 |
+| [내 사진 결과](http://localhost:5173/photo-result?scenario=photos) | 매칭이 모두 끝난 뒤, 가장 많이 고른 내 사진 |
 | [화면 모음](http://localhost:5173/dev) | 화면별 예시와 다른 시나리오 |
 
 시나리오 링크를 열면 예시 상태로 다시 시작합니다. 데모에서는 문자를 보내지 않습니다. 어느 번호를 적어도 코드 `123456`이 맞고, 가입한 사람으로 로그인할 때의 번호는 `010-0000-0000`입니다.

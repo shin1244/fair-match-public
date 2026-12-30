@@ -27,11 +27,12 @@ export const SCHEDULE: Season['schedule'] = {
 /**
  * 지금 시각을 기준으로 단계에 맞는 일정을 만듭니다(목 서버용). 각 단계의 마감은 며칠 뒤 오후 9시라서
  * 언제 열어도 그 단계가 진행 중으로 보입니다. 날짜는 한국 시간으로 적습니다.
+ * day 는 오늘이 시즌 며칠째인지입니다(0 은 모집 중). 주지 않으면 단계마다 정한 날입니다.
  */
-export function scheduleAround(phase: Phase, now: Date): Season['schedule'] {
+export function scheduleAround(phase: Phase, now: Date, day?: number): Season['schedule'] {
   // 단계별로 '오늘'이 각 마감에서 며칠 떨어져 있는지
   const offset: Record<Phase, number> = { recruiting: 0, browsing: 4, ranking: 7, announced: 10, closed: 30 }
-  const at = (days: number, hour: number) => seoulAt(now, days - offset[phase], hour)
+  const at = (days: number, hour: number) => seoulAt(now, days - (day ?? offset[phase]), hour)
   return {
     recruit_ends_at: at(3, 21),
     interest_ends_at: at(5, 21),

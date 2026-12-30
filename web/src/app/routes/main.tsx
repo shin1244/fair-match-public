@@ -28,11 +28,13 @@ export async function homeLoader() {
     const i = firstUnanswered(survey.questions, answers.answers.map((a) => a.question_key))
     surveyNumber = i >= 0 ? i + 1 : 1
   }
-  return { entry, name: profile.display_name, surveyNumber }
+  const photoResult =
+    season.phase === 'announced' && entry?.status === 'ready' ? await unwrap(api.GET('/seasons/{season_id}/photo-result', { params: { path: sid(season) } })) : null
+  return { entry, name: profile.display_name, surveyNumber, photoResultAt: photoResult?.available_at ?? null }
 }
 
 export function HomeRoute() {
-  const { entry, name, surveyNumber } = useLoaderData<typeof homeLoader>()
+  const { entry, name, surveyNumber, photoResultAt } = useLoaderData<typeof homeLoader>()
   const season = useSeason()
   const navigate = useNavigate()
   const tabs = useTabs()
@@ -50,6 +52,7 @@ export function HomeRoute() {
         scheduleNote={`발표 ${formatSeoul(season.schedule.announce_at, 'date')}`}
         onAction={() => action && navigate(action)}
         onSchedule={() => open('schedule')}
+        onPhotoResult={photoResultAt && now.getTime() >= Date.parse(photoResultAt) ? () => navigate(paths.photoResult) : undefined}
         onTab={tabs}
       />
       <ScheduleSheet open={sheet === 'schedule'} title={`${season.name} 일정`} items={scheduleItems(season, now)} statsNote={statsNote(season)} onClose={close} />

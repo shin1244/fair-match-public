@@ -4,7 +4,7 @@ import { Navigate, redirect, useLoaderData, useNavigate, useSearchParams, type L
 import type { ConsentKind } from '../../api/types'
 import { checkArea } from '../../logic/area'
 import { resumePath } from '../../logic/flow'
-import { ADULT_AGE, isAdult, parseBirthDigits } from '../../logic/signup'
+import { AGE_OUT_OF_RANGE, canRecruit, parseBirthDigits } from '../../logic/signup'
 import { formatSeoul } from '../../logic/time'
 import { normalizePhone } from '../../logic/validate'
 import { MessageScreen } from '../../screens/message'
@@ -109,7 +109,7 @@ export function SignUpInfoRoute() {
   const next = () => {
     const birthDate = parseBirthDigits(draft.birthDigits)
     if (!birthDate) return setBirthError('생년월일을 다시 확인해 주세요.')
-    if (!isAdult(birthDate, new Date())) return setBirthError(`만 ${ADULT_AGE}세 이상만 참가할 수 있어요.`)
+    if (!canRecruit(birthDate, new Date())) return setBirthError(AGE_OUT_OF_RANGE)
     navigate(paths.joinPhone)
   }
 

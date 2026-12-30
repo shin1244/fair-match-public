@@ -29,7 +29,7 @@ const (
 	PhoneUnverified          Code = "phone_unverified"
 	InviteInvalid            Code = "invite_invalid"
 	NoAccount                Code = "no_account"
-	UnderAge                 Code = "under_age"
+	AgeOutOfRange            Code = "age_out_of_range"
 	AccountBanned            Code = "account_banned"
 	ConsentOutdated          Code = "consent_outdated"
 	SensitiveConsentRequired Code = "sensitive_consent_required"
@@ -38,6 +38,7 @@ const (
 	NotCandidate             Code = "not_candidate"
 	OnboardingIncomplete     Code = "onboarding_incomplete"
 	PhotoInvalid             Code = "photo_invalid"
+	PhotoUnavailable         Code = "photo_unavailable"
 	FileTooLarge             Code = "file_too_large"
 	RateLimited              Code = "rate_limited"
 )
@@ -71,7 +72,7 @@ var table = map[Code]info{
 	PhoneUnverified:          {http.StatusUnprocessableEntity, "휴대폰 인증을 다시 해 주세요."},
 	InviteInvalid:            {http.StatusUnprocessableEntity, "쓸 수 없는 가입 링크예요."},
 	NoAccount:                {http.StatusUnprocessableEntity, "이 번호로 가입한 계정이 없어요."},
-	UnderAge:                 {http.StatusUnprocessableEntity, "만 19세 이상만 참가할 수 있어요."},
+	AgeOutOfRange:            {http.StatusUnprocessableEntity, "이번 시즌은 만 20~39세만 참가할 수 있어요."},
 	AccountBanned:            {http.StatusUnprocessableEntity, "이용이 제한된 번호예요."},
 	ConsentOutdated:          {http.StatusUnprocessableEntity, "동의서가 바뀌었어요. 다시 확인해 주세요."},
 	SensitiveConsentRequired: {http.StatusUnprocessableEntity, "민감정보 동의가 필요해요."},
@@ -80,6 +81,7 @@ var table = map[Code]info{
 	NotCandidate:             {http.StatusUnprocessableEntity, "내 후보가 아니에요."},
 	OnboardingIncomplete:     {http.StatusUnprocessableEntity, "참가 신청 단계가 남았어요."},
 	PhotoInvalid:             {http.StatusUnprocessableEntity, "읽을 수 없는 사진이에요."},
+	PhotoUnavailable:         {http.StatusUnprocessableEntity, "고른 사진을 볼 수 없게 됐어요. 사진을 다시 골라 주세요."},
 	FileTooLarge:             {http.StatusRequestEntityTooLarge, "파일이 너무 커요. 10MB 이하로 올려 주세요."},
 	RateLimited:              {http.StatusTooManyRequests, "잠시 뒤에 다시 해 주세요."},
 

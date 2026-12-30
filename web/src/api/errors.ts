@@ -72,7 +72,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   phone_unverified: true,
   invite_invalid: true,
   no_account: true,
-  under_age: true,
+  age_out_of_range: true,
   account_banned: true,
   consent_outdated: true,
   sensitive_consent_required: true,
@@ -81,6 +81,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   not_candidate: true,
   onboarding_incomplete: true,
   photo_invalid: true,
+  photo_unavailable: true,
   file_too_large: true,
   rate_limited: true,
 }

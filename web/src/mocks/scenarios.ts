@@ -9,10 +9,12 @@ import type {
   Phase,
   Photo,
   ProfileInput,
+  RankedCandidate,
   Season,
   SurveyAnswerInput,
 } from '../api/types'
 import {
+  makeCandidateDetail,
   makeCandidates,
   makeMatchDetail,
   makeMyMatch,
@@ -48,8 +50,10 @@ export interface ScenarioSeed {
   answers: Record<string, SurveyAnswerInput>
   candidates: CandidateSummary[]
   interestTo: string | null
-  ranking: string[]
+  ranking: RankedCandidate[]
   match: MyMatch
+  /** 가장 많이 고른 내 사진의 id. 없으면 한 사진에 표가 모이지 않은 것 */
+  topPhotos: string[]
 }
 
 /** 예시 계정의 휴대폰 번호. 실제로 쓰지 않는 번호입니다. */
@@ -129,6 +133,7 @@ function ready(phase: Phase, now: Date, over: Partial<ScenarioSeed> = {}): Scena
     interestTo: null,
     ranking: [],
     match: makeMyMatch(),
+    topPhotos: [],
     ...over,
   }
 }
@@ -238,11 +243,24 @@ export const SCENARIOS = {
     label: '발표: 이번 시즌 짝 없음',
     seed: (now: Date) => matchSeed(now, () => makeMyMatch({ status: 'unmatched', round: 1 })),
   },
+  photos: {
+    label: '매칭이 모두 끝난 뒤: 가장 많이 고른 내 사진',
+    seed: (now: Date) => {
+      const s = matchSeed(now, () => makeMyMatch({ status: 'unmatched', round: 1 }), 15)
+      return { ...s, topPhotos: [s.photos[1]!.id] }
+    },
+  },
 } satisfies Record<string, { label: string; seed: (now: Date) => ScenarioSeed }>
 
-function matchSeed(now: Date, match: (s: Season['schedule']) => MyMatch): ScenarioSeed {
+function matchSeed(now: Date, match: (s: Season['schedule']) => MyMatch, day?: number): ScenarioSeed {
   const base = ready('announced', now, { candidates: withRevealed().map((c) => ({ ...c, viewed: true })) })
-  return { ...base, ranking: base.candidates.map((c) => c.user_id), match: match(base.season.schedule) }
+  const schedule = scheduleAround('announced', now, day)
+  return {
+    ...base,
+    season: { ...base.season, schedule },
+    ranking: base.candidates.map((c, i) => ({ candidate_id: c.user_id, photo_id: makeCandidateDetail(i).photos[0]!.id })),
+    match: match(schedule),
+  }
 }
 
 export type ScenarioName = keyof typeof SCENARIOS

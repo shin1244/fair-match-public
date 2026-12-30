@@ -313,6 +313,38 @@ SELECT pg_temp.is('뷰에 상대가 매긴 순위 열이 없다',
     $$SELECT count(*)::text FROM information_schema.columns
        WHERE table_name = 'candidate_views' AND column_name LIKE '%rank%' AND column_name <> 'my_rank'$$, '0');
 
+-- 사진 고르기. b1 의 사진 두 장을 쓴다.
+SELECT pg_temp.ok('순위에 넣은 상대의 사진 한 장을 고른다',
+    $$INSERT INTO photos (id, user_id, position, storage_key, status, width, height) VALUES
+        ('00000000-0000-0000-0000-0000000000f1', pg_temp.u('b1'), 1, 'vote-1', 'ready', 600, 800),
+        ('00000000-0000-0000-0000-0000000000f2', pg_temp.u('b1'), 2, 'vote-2', 'ready', 600, 800);
+      UPDATE candidate_pairs SET man_photo_pick = '00000000-0000-0000-0000-0000000000f1'
+       WHERE woman_id = pg_temp.u('b1') AND man_rank IS NOT NULL$$);
+SELECT pg_temp.fails('순위에 넣지 않은 사람의 사진은 고를 수 없다',
+    $$UPDATE candidate_pairs SET woman_photo_pick = '00000000-0000-0000-0000-0000000000f1', woman_rank = NULL
+       WHERE man_id = pg_temp.u('a1') AND woman_id = pg_temp.u('b1')$$, '23514');
+SELECT pg_temp.fails('없는 사진은 고를 수 없다',
+    $$UPDATE candidate_pairs SET man_photo_pick = '00000000-0000-0000-0000-0000000000ff'
+       WHERE man_id = pg_temp.u('a1') AND woman_id = pg_temp.u('b1')$$, '23503');
+SELECT pg_temp.is('사진마다 받은 표를 센다',
+    $$SELECT string_agg(right(photo_id::text, 2) || ':' || votes, ',') FROM photo_votes
+       WHERE season_id = 1 AND user_id = pg_temp.u('b1')$$, 'f1:2');
+SELECT pg_temp.is('표를 세는 뷰에 고른 사람이 없다',
+    $$SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns
+       WHERE table_name = 'photo_votes'$$, 'season_id,user_id,photo_id,votes');
+SELECT pg_temp.ok('b2 를 순위에 넣으면서 b1 의 사진을 적은 잘못된 표',
+    $$UPDATE candidate_pairs SET man_photo_pick = '00000000-0000-0000-0000-0000000000f1'
+       WHERE man_id = pg_temp.u('a1') AND woman_id = pg_temp.u('b2')$$);
+SELECT pg_temp.is('순위에 넣은 사람의 사진이 아니면 세지 않는다',
+    $$SELECT string_agg(right(user_id::text, 2) || ':' || votes, ',') FROM photo_votes$$, 'b1:2');
+SELECT pg_temp.ok('신고로 숨긴 사진은 세지 않는다',
+    $$UPDATE photos SET status = 'hidden' WHERE storage_key = 'vote-1'$$);
+SELECT pg_temp.is('숨긴 사진의 표는 뷰에 없다',
+    $$SELECT count(*)::text FROM photo_votes WHERE user_id = pg_temp.u('b1')$$, '0');
+SELECT pg_temp.ok('고른 사진을 주인이 지울 수 있다', $$DELETE FROM photos WHERE user_id = pg_temp.u('b1')$$);
+SELECT pg_temp.is('사진을 지우면 표만 비고 순위는 남는다',
+    $$SELECT count(man_photo_pick) || ',' || count(man_rank) FROM candidate_pairs WHERE woman_id = pg_temp.u('b1')$$, '0,2');
+
 -- ─── 매칭 결과, 피드백 ────────────────────────────────────────────────────
 
 SELECT pg_temp.fails('사전 지목 쌍에는 수락 마감이 없다',

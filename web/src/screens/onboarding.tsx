@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BODY_LABELS } from '../logic/appearance'
 import { dropIndex, moveItem } from '../logic/photos'
 import { genderLabel } from '../logic/format'
+import { RECRUIT_AGE_MAX, RECRUIT_AGE_MIN } from '../logic/signup'
 import type { ConsentKind, Contact, Gender, Photo as PhotoT, SurveyAnswerInput, SurveyQuestion } from './types'
 import {
   Body,
@@ -105,7 +106,7 @@ export function StartScreen(p: {
         />
         <Stack gap={12} style={{ paddingTop: 24 }}>
           <Title size={44}>{'한 시즌,\n한 사람.'}</Title>
-          <Lead>{`${p.recruitArea}에서 일하거나 사는\n사람들의 비영리 소개팅`}</Lead>
+          <Lead>{`${p.recruitArea}에서 일하거나 사는\n20·30대의 비영리 소개팅`}</Lead>
         </Stack>
       </Body>
     </Screen>
@@ -202,7 +203,7 @@ function ConsentList(p: { rows: ConsentRow[]; onToggle: (kind: ConsentKind) => v
   )
 }
 
-/** 생년월일, 성별, 동의를 받습니다. 만 19세 미만이면 birthError 로 알리고 다음으로 가지 않습니다. */
+/** 생년월일, 성별, 동의를 받습니다. 모집하는 나이가 아니면 birthError 로 알리고 다음으로 가지 않습니다. */
 export function SignUpInfoScreen(p: {
   /** 적은 숫자 그대로. 예: '19960412' */
   birthDigits: string
@@ -239,7 +240,7 @@ export function SignUpInfoScreen(p: {
             error={p.birthError}
             onChange={(e) => p.onBirth(e.currentTarget.value.replace(/\D/g, '').slice(0, 8))}
           />
-          <Fine>나이를 확인한 뒤 출생 연도만 저장해요. 출생 연도는 후보에게 보여요.</Fine>
+          <Fine>만 {RECRUIT_AGE_MIN}~{RECRUIT_AGE_MAX}세인지 확인한 뒤 출생 연도만 저장해요. 출생 연도는 후보에게 보여요.</Fine>
         </Stack>
         <Stack gap={10}>
           <div className={x.segments} role="group" aria-label="성별">
@@ -408,7 +409,7 @@ export function AgeScreen(p: {
   const ageText =
     p.youngest === p.min && p.oldest === p.max
       ? '나이 상관없어요'
-      : `${p.youngest} – ${p.oldest}세${p.oldest === p.max ? ' 이상' : ''}`
+      : `${p.youngest} – ${p.oldest}세`
   return (
     <Screen
       top={<OnboardingTop step={PROGRESS.age} onBack={p.onBack} onRules={p.onRules} />}
@@ -445,7 +446,7 @@ export function AgeScreen(p: {
           </div>
           <div className={x.rangeEnds}>
             <span>{p.min}세</span>
-            <span>{p.max}세 이상</span>
+            <span>{p.max}세</span>
           </div>
         </Stack>
         <Fine>서로의 나이대에 들어가야 후보가 돼요.</Fine>

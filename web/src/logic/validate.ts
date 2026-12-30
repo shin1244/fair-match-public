@@ -1,5 +1,6 @@
 import type { Contact, ProfileInput } from '../api/types'
 import { isBodyType, isHeightCm } from './appearance'
+import { RECRUIT_AGE_MAX, RECRUIT_AGE_MIN } from './signup'
 
 /** 입력 하나의 문제. 화면은 code 와 max 로 문장을 만듭니다. */
 export interface FieldError {
@@ -92,9 +93,12 @@ export function checkContact(c: Contact): FieldError[] {
   return []
 }
 
-/** S03 나이대 슬라이더의 양 끝. 19세는 '아래 제한 없음', 45세는 '45세 이상 = 위 제한 없음' */
-export const AGE_MIN = 19
-export const AGE_MAX = 45
+/**
+ * S03 나이대 슬라이더의 양 끝. 모집하는 나이와 같고, 끝에 두면 그쪽은 제한 없음(null)입니다.
+ * 나이를 '시즌 연도 − 출생 연도'로 세면 생일이 지나지 않은 만 39세는 40 이 되므로, 39 로 자르지 않고 제한을 없앱니다.
+ */
+export const AGE_MIN = RECRUIT_AGE_MIN
+export const AGE_MAX = RECRUIT_AGE_MAX
 
 /**
  * 나이대 슬라이더 값을 API 의 출생 연도 범위로 바꿉니다. 나이는 '시즌 연도 − 출생 연도'로 셉니다.
