@@ -2,7 +2,11 @@
 
 시즌 1 회원 DB의 스키마입니다. PostgreSQL 13 이상에서 씁니다. 표의 구조와 제약만 있고 회원 데이터는 없습니다. 테스트에 나오는 사람, 날짜, 코드는 모두 지어낸 값입니다.
 
-이 저장소의 서버([`cmd/api`](../cmd/api/))는 아직 DB에 연결하지 않습니다.
+[서버](../server/README.md)가 이 스키마를 씁니다. 마이그레이션은 서버가 올리지 않으므로 직접 올립니다.
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0001_init.up.sql
+```
 
 | 파일 | 내용 |
 | --- | --- |

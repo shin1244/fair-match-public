@@ -1,4 +1,5 @@
-// Command api serves the public web client's startup requests before registration opens.
+// Command api is the fair-match API server. Without DATABASE_URL it only answers the web
+// client's startup requests: no active season, nobody signed in.
 package main
 
 import (
@@ -6,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -14,6 +16,11 @@ import (
 	"time"
 
 	"github.com/shin1244/fair-match-public/server/apierr"
+	"github.com/shin1244/fair-match-public/server/app"
+	"github.com/shin1244/fair-match-public/server/config"
+	"github.com/shin1244/fair-match-public/server/httpapi"
+	"github.com/shin1244/fair-match-public/server/pg"
+	"github.com/shin1244/fair-match-public/server/phoneauth"
 )
 
 func main() {
@@ -25,12 +32,27 @@ func main() {
 		log.Fatal("PORT must be between 1 and 65535")
 	}
 
+	cfg, members, err := config.Load(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	handler := newHandler()
+	if members {
+		var closeDB func()
+		if handler, closeDB, err = newMemberHandler(context.Background(), cfg); err != nil {
+			log.Fatal(err)
+		}
+		defer closeDB()
+	} else {
+		log.Printf("%s is not set: sign-up is closed", config.EnvDatabase)
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           newHandler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		WriteTimeout:      30 * time.Second, // sign-up waits for the database and Firebase
 		IdleTimeout:       60 * time.Second,
 	}
 
@@ -51,6 +73,24 @@ func main() {
 	}
 }
 
+// newMemberHandler connects to the database and Firebase and serves the member API.
+func newMemberHandler(ctx context.Context, cfg config.Config) (http.Handler, func(), error) {
+	phones, err := phoneauth.NewFirebase(ctx, cfg.FirebaseProject)
+	if err != nil {
+		return nil, nil, err
+	}
+	db, err := pg.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, nil, err
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	svc := &app.Service{
+		DB: db, Phones: phones, HMACKey: cfg.HMACKey, PublicURL: cfg.PublicURL, Now: time.Now, Log: logger,
+	}
+	return httpapi.New(svc, logger, db.Ping), db.Close, nil
+}
+
+// newHandler answers without a database.
 func newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

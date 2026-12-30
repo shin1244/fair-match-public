@@ -68,3 +68,7 @@ func CompanyDomain(email string) string {
 	}
 	return domain
 }
+
+// SensitiveQuestions 는 민감정보(종교)를 묻는 설문 문항의 키다. 답하려면 sensitive 동의가 있어야 하고,
+// 동의를 철회하면 답을 지운다.
+var SensitiveQuestions = []string{"religion"}

@@ -1,6 +1,6 @@
 # Fair Match API
 
-[OpenAPI 3.1 명세](openapi.yaml)에는 웹 데모에 쓰이는 49개 작업의 요청과 응답이 정의돼 있습니다. 기본 경로는 `/api/v1`입니다. 공개판에는 [Go 서비스 인터페이스](../server/api/service.go), [자료형](../server/api/types.go), [모의 API](../web/src/mocks/handlers.ts)가 포함됩니다. 실제 사용자 인증이나 회원 정보를 저장하는 서버는 제공하지 않습니다.
+[OpenAPI 3.1 명세](openapi.yaml)에는 웹 데모에 쓰이는 49개 작업의 요청과 응답이 정의돼 있습니다. 기본 경로는 `/api/v1`입니다. [Go 서비스 인터페이스](../server/api/service.go), [자료형](../server/api/types.go), [모의 API](../web/src/mocks/handlers.ts)가 이 명세를 따릅니다. [서버](../server/README.md)에는 가입·로그인과 내 계정까지 11개 작업이 있습니다.
 
 | 화면 | 주요 작업 |
 | --- | --- |
@@ -23,7 +23,7 @@
 - 생년월일과 성별은 본인이 적은 값입니다. 휴대폰 인증으로는 확인할 수 없습니다.
 - 알림 메일은 본인 주소인지 확인하지 않습니다. 메일 도메인은 같은 회사 사람을 후보에서 뺄 때만 씁니다.
 
-공개판에는 토큰을 검증하고 회원을 저장하는 서버가 없습니다. 운영 서버를 만들 때는 [Firebase Admin SDK의 세션 쿠키](https://firebase.google.com/docs/auth/admin/manage-cookies)를 참고하세요.
+토큰을 확인하고 회원을 저장하는 코드는 [server](../server/README.md)에 있습니다.
 
 ## 명세를 바꿀 때
 
@@ -42,7 +42,7 @@ npm run build
 
 ## 모집 전 API 실행
 
-저장소 루트에서 `go run ./cmd/api` 또는 [Docker 실행 명령](../README.md#모집-전-api--docker)을 사용하세요.
+`DATABASE_URL`을 넣지 않고 실행하면 회원 기능이 꺼진 상태로 뜹니다. 저장소 루트에서 `go run ./cmd/api` 또는 [Docker 실행 명령](../README.md#api-서버--docker)을 사용하세요.
 서버는 모든 인터페이스에서 `PORT` 환경 변수로 지정한 포트를 열며 기본값은 8080입니다.
 
 | GET 경로 | HTTP 상태 | 의미 |
@@ -51,7 +51,7 @@ npm run build
 | `/api/v1/seasons/current` | 404 · `not_found` | 아직 열린 시즌이 없습니다. |
 | `/api/v1/me` | 401 · `unauthenticated` | 로그인한 사용자가 없습니다. |
 
-두 API는 항상 위와 같은 JSON을 반환합니다. 회원가입, 세션 검증, 시즌 생성, 데이터 저장은 구현하지 않았습니다.
+회원 기능을 켜는 방법은 [서버 설정](../server/README.md#설정)에 있습니다.
 웹앱에서 이 두 응답을 받으면 진행 중인 시즌이 없다는 안내가 나옵니다.
 
 ### Cloud Run과 Firebase Hosting
@@ -67,4 +67,3 @@ npm run build
 ]
 ```
 
-회원 기능을 열기 전에는 API에서 요청별 사용자 인증과 권한 검사를 구현해야 합니다.
