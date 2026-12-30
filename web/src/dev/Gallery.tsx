@@ -95,7 +95,7 @@ function useTabs(): (t: Tab) => void {
 
 function S01() {
   const go = useGo()
-  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} onJoin={() => go('S02-area')} onLogin={() => go('login')} onRules={() => go('S08b')} />
+  return <StartScreen seasonName={SEASON} recruitArea={AREA} recruitNote={`${AREA} · ${DATES.recruitEnds}까지 모집해요`} women={21} men={26} onJoin={() => go('S02-area')} onLogin={() => go('login')} onRules={() => go('S08b')} />
 }
 
 function S02Area({ state = 'ask' }: { state?: AreaState }) {
